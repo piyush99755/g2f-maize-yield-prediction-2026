@@ -154,6 +154,22 @@ This document tracks significant technical, methodological, and architectural de
 - **Alternatives Considered:** Pre-defining fixed monthly windows or GDD temperature thresholds during EDA — rejected to maintain strict separation between Phase 2 EDA and Phase 3–4 modeling decisions.
 - **Validation Evidence:** Fresh-kernel execution of [notebooks/04_weather_data_eda.ipynb](../notebooks/04_weather_data_eda.ipynb) and local report `docs/WEATHER_DATA_EDA.md`.
 
+---
+
+## DEC-011 — Genotype Polarity Verification, 400k Streaming-Only Storage & Fold-Local Preprocessing Guardrail
+
+- **Date:** 2026-11-28
+- **Status:** Proposed *(Provisional — pending Phase 3 test-hybrid coverage and baseline benchmarks)*
+- **Context:** Phase 2.6 genotype EDA revealed that `2kSites_numeric.txt` uses TASSEL `<Numeric>` scaled major-allele dosage (`{0.0, 0.5, 1.0}`, `NA`) rather than `{0, 1, 2}`, that `2kSites.vcf` contains site-level `REF` vs. `ALT` major-allele polarity reversals plus multiallelic loci, that `400kSites.vcf.gz` cannot be extracted or loaded densely as `float64` within local hardware limits, and that the shared `2014–2027` genotype panel includes hybrids absent from `2014–2025` training traits.
+- **Decision:**
+  1. Never assume `{0, 1, 2}` dosage or fixed `REF=1` orientation across TASSEL numeric and VCF files; any Phase 3+ VCF-to-numeric pipeline must document and enforce an explicit allele-encoding convention (including multiallelic handling).
+  2. Never extract `400kSites.vcf.gz` to uncompressed disk or load it densely as `float64`; benchmark compact `2k` baselines first and use chunked streaming directly from `.vcf.gz` into compact `int8` representations if/when `400k` features are justified.
+  3. Enforce many-to-one **left joins** on `Hybrid` when integrating genotypes with plot-level trait records so unmatched trait observations are never silently dropped, and keep case-variant reconciliation conservative and explicitly audited in Phase 3.
+  4. Treat the presence of `2014–2027` genotype-only hybrids as non-leakage reference inputs, but strictly prohibit fitting any unsupervised genotype preprocessing (missing-value imputation, scaling, marker filtering, PCA, or GRM standardization) across all panel hybrids prior to CV; all genotype transformations must be fit strictly inside training folds.
+- **Rationale:** Prevents silent allele-flip bugs between VCF and numeric pipelines, protects local RAM/disk hardware from OOM/exhaustion, prevents silent data loss on left joins, and eliminates transductive preprocessing leakage across future evaluation hybrids.
+- **Alternatives Considered:** Extracting `400kSites.vcf.gz` to disk, converting all genotypes eagerly into dense `float64` tables, or computing global PCA/GRM across the full `2014–2027` panel before CV — rejected due to hardware limits and transductive leakage risks.
+- **Validation Evidence:** Fresh-kernel execution of [notebooks/05_genotype_data_eda.ipynb](../notebooks/05_genotype_data_eda.ipynb) and local report `docs/GENOTYPE_DATA_EDA.md`.
+
 
 
 

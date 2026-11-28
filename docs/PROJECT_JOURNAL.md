@@ -264,7 +264,43 @@ This journal records chronological development milestones, technical concepts, i
 5. **Multi-Date Environments & Representation Choice:** Decide in Phase 3–4 how to align weather windows for environments with multiple planting/harvest dates and benchmark tabular temporal aggregations vs. sequence encoders under temporal CV.
 
 ### Next Step
-- Await user approval before proceeding to **Phase 2.6**.
+- Proceed to Phase 2.6 (Genotype and SNP Data EDA) upon approval.
+
+---
+
+## 2026-11-28 — Phase 2.6: Genotype & SNP Data EDA (Workflow & Engineering Log)
+
+> **Data-Sharing Guardrail (`DEC-007`):** Per repository policy, all data-derived statistics, counts, raw-record previews, hybrid lists, and visualizations from the genotype datasets are stored strictly locally (`docs/GENOTYPE_DATA_EDA.md` and `reports/figures/local/`, both excluded via `.gitignore`) pending explicit clarification of competition data-sharing permissions. This committed journal entry records methodology, verification checks, engineering guardrails, and unresolved technical questions only.
+
+### Phase 2.5 Closeout
+- Documented six unresolved weather-data precautions in local `docs/WEATHER_DATA_EDA.md` (official parameter/unit/provenance verification, preservation of plausible extremes, non-diagnostic interpretation of constant runs, distinction between chronological max date and latest seasonal DOY, harvest-aligned boundary & prediction-time eligibility audit, and retention of weather-missing environments).
+
+### Context & Objective
+- Built and executed [notebooks/05_genotype_data_eda.ipynb](../notebooks/05_genotype_data_eda.ipynb) to inspect both `2kSites` genotype files (`5_Genotype_Data_All_2014_2027_hybrids_2kSites_numeric.txt` and `5_Genotype_Data_All_2014_2027_hybrids_2kSites.vcf`), perform a strictly bounded streaming safety inspection of `5_Genotype_Data_All_2014_2027_hybrids_400kSites.vcf.gz`, and audit read-only hybrid coverage against `1_Training_Trait_Data_2014_2025.csv`.
+- Preserved all raw files untouched; did not extract or fully load the `400k` VCF, did not clean/impute/filter markers, did not implement PCA/GRM/modeling, and did not inspect environmental covariate files.
+
+### Methodology & Implementation Details
+- **Scientific Foundations & Encoding Verification:** Documented beginner-friendly genetics concepts while explicitly separating general diploid allele-dosage conventions (`{0, 1, 2}`) from dataset-specific encodings verified directly from raw text headers and full token scans (TASSEL `<Numeric>` format with `<Marker>` orientation and scaled major-allele dosage).
+- **Genetic Data Quality Audit:** Audited duplicate hybrid/marker identifiers, raw NA tokens, missingness by hybrid and marker, heterozygosity per hybrid, constant/near-constant markers, minor allele frequency distributions, identical genotype profiles across distinct hybrid IDs (including reciprocal cross checks), and limitations of classical population-genetic assumptions (e.g., HWE) in F1 hybrid maize breeding panels.
+- **2k VCF Investigation & Generalized Equivalence Proof:** Stream-parsed `2kSites.vcf` to audit all `##` metadata headers, fixed VCF fields (`CHROM`, `POS`, `ID`, `REF`, `ALT`, `QUAL`, `FILTER`, `INFO`, `FORMAT`), phasing notation (`/` vs. `|`), biallelic vs. multiallelic sites, and cell-by-cell numerical equivalence against `2kSites_numeric.txt` under both fixed (`REF=1`, `ALT=1`) and generalized site-major-allele dosage mappings (`DEC-011`).
+- **400k VCF Streaming Safety Audit:** Inspected only `##` metadata headers, `#CHROM` sample identifiers, and a strictly bounded stream of the first 1,000 variant lines via `gzip.open` to verify sample alignment and project uncompressed disk and dense RAM footprints across `float64`, `float32`, `float16`, and `int8`.
+- **Read-Only Hybrid Coverage & Leakage Clarification:** Audited exact matches, unmatched trait hybrids, genotype-only hybrids (`2014–2027`), case/whitespace/separator/reciprocal formatting discrepancies, and many-to-one left-join cardinality — clarifying that future hybrid genotypes in a shared reference file are not inherently leakage, whereas transductive preprocessing across all hybrids prior to CV would cause leakage.
+- **Conceptual ML Framing:** Explained high-dimensionality, dense vs. sparse storage, genetic similarity, feature selection, PCA, GRMs/GBLUP, genomic prediction, $G \times E$ interactions, and neural/transformer trade-offs without implementing any modeling or preprocessing.
+
+### Verification & Output Hygiene
+- Executed all code cells cleanly from a fresh `g2f-maize-2026` kernel with zero errors and zero warnings.
+- Archived full data-derived findings in local `docs/GENOTYPE_DATA_EDA.md` and generated three local figures under `reports/figures/local/`.
+- Added `docs/GENOTYPE_DATA_EDA.md` to `.gitignore` and stripped all outputs, execution counts, and execution metadata from `notebooks/05_genotype_data_eda.ipynb`.
+
+### Unresolved Technical Questions (Tracked for Phase 2.7+ / Phase 3)
+1. **Case-Variant & Unmatched Trait Hybrids:** Decide in Phase 3 whether to reconcile case-only identifier mismatches conservatively and define fallback/indicator handling for trait hybrids without genotype records.
+2. **Identical 2k Profiles Across Distinct Hybrid Names:** Verify in Phase 3 whether distinct hybrid names sharing identical 2k profiles (beyond reciprocal crosses) remain identical at 400k marker density.
+3. **2k vs. 400k Modeling Trade-off & Chunked Streaming:** Benchmark the compact `2k` panel first before building chunked `int8` streaming pipelines for `400kSites.vcf.gz`.
+4. **Fold-Local Imputation & Polarity Handling:** Enforce strictly training-fold-local imputation/PCA/GRM fitting and explicit allele-polarity handling whenever converting VCF files to numerical arrays.
+5. **2026 Test Hybrid Coverage:** Verify exact genotype coverage of 2026 testing hybrids in Phase 3.
+
+### Next Step
+- Await user approval before proceeding to **Phase 2.7**.
 
 
 
