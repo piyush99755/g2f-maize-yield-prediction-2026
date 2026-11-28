@@ -230,7 +230,42 @@ This journal records chronological development milestones, technical concepts, i
 5. **Sampling-Timing Leakage Audit:** Assess whether late-season or post-season soil sampling affects mobile nutrient measurements relative to pre-season samples.
 
 ### Next Step
-- Await user approval before proceeding to **Phase 2.5**.
+- Proceed to Phase 2.5 (Training Weather Data EDA) upon approval.
+
+---
+
+## 2026-11-28 — Phase 2.5: Training Weather Data EDA (Workflow & Engineering Log)
+
+> **Data-Sharing Guardrail (`DEC-007`):** Per repository policy, all data-derived statistics, counts, raw-record previews, and visualizations from the training weather datasets are stored strictly locally (`docs/WEATHER_DATA_EDA.md` and `reports/figures/local/`, both excluded via `.gitignore`) pending explicit clarification of competition data-sharing permissions. This committed journal entry records methodology, verification checks, leakage considerations, and unresolved technical questions only.
+
+### Phase 2.4 Closeout
+- Documented five unresolved soil-data precautions in the local `docs/SOIL_DATA_EDA.md` report (physical site identity vs. `Experiment_Code`, unverified plausible outliers, hypothesis-only agronomic explanations, post-season sampling & cross-lab differences, and separation of micronutrient definitions from predictive eligibility) without rerunning or modifying soil data.
+
+### Context & Objective
+- Built and executed [notebooks/04_weather_data_eda.ipynb](../notebooks/04_weather_data_eda.ipynb) to inspect both daily training weather tables (`4_Training_Weather_Data_2014_2025_full_year.csv` and `4_Training_Weather_Data_2014_2025_seasons_only.csv`) alongside read-only environment and date audits against previously analyzed trait, metadata, and soil tables.
+- Preserved all original files unmodified; did not clean, impute, concatenate, merge, engineer features, train models, or inspect genotype or environmental covariate datasets.
+
+### Methodology & Implementation Details
+- **Reproducible Dual-File Inspection:** Resolved paths relative to the repository root, inspected headers and sample rows prior to full loads with Pandas' C engine, and computed all statistics and plot titles dynamically.
+- **Temporal & Subset Audits:** Verified `YYYYMMDD` date parsing, daily frequency, chronological sorting, per-environment start/end date spans, leap-year handling, `(Env, Date)` composite-key uniqueness, and cell-by-cell subset equivalence between `seasons_only` and `full_year` without combining the files.
+- **Data Quality & Physical Plausibility Audits:** Inspected missingness by variable/year/environment, raw NA/sentinel tokens (`keep_default_na=False`), raw numeric parsing errors, infinity checks, temperature ordering (`T2M_MIN <= T2M <= T2M_MAX`), dew-point/wet-bulb daily-mean exceedance magnitudes, non-negativity of precipitation/radiation/wind/pressure, humidity/wetness bounds, cross-year unit consistency, IQR outlier counts, and longest consecutive constant-value runs.
+- **Cross-Dataset & Growing-Season Window Audits:** Evaluated four-table environment overlap (`Trait`, `Metadata`, `Soil`, `Weather`), quantified the many-to-many join hazard on `Env` alone, audited multi-planting/multi-harvest environments and `full_year` date coverage, and empirically tested the 14-day pre-planting and post-harvest `seasons_only` window alignment against trait planting/harvest dates.
+- **Conceptual ML Framing:** Documented time-series aggregation, cumulative rainfall, growing degree days, heat/water stress, fixed vs. variable-length sequence modeling, and temporal/harvest-date leakage guardrails without implementing or locking in any feature definitions (`DEC-010`).
+
+### Errors, Debugging & Resolutions
+- **Pandas deprecation warning (`DataFrame.join` `lsuffix`/`rsuffix`):** Used `suffixes=(...)` instead of deprecated `lsuffix`/`rsuffix` arguments to ensure clean Pandas 3.1.1 execution with zero warnings.
+- **Output stripping & Git hygiene:** Executed all code cells cleanly from a fresh `g2f-maize-2026` kernel with zero errors and zero warnings, archived data-derived findings and six local figures under `docs/WEATHER_DATA_EDA.md` and `reports/figures/local/`, added `docs/WEATHER_DATA_EDA.md` to `.gitignore`, and stripped all cell outputs, execution counts, and execution metadata from `notebooks/04_weather_data_eda.ipynb`.
+
+### Unresolved Technical Questions (Tracked for Phase 2.6+ / Phase 3)
+1. **2026 Test Weather Schema & Cutoff Timing:** Verify whether 2026 testing includes `full_year`, `seasons_only`, or both, and confirm exact date boundaries before approving any temporal aggregation or sequence window.
+2. **Harvest-Date Leakage in `seasons_only`:** Determine how to prevent `seasons_only` end dates or sequence lengths from leaking `Date_Harvested` during Phase 3–4 modeling.
+3. **Unmatched Trait Environments Without Weather:** Audit whether trait environments missing weather appear in environmental covariates and establish a leakage-safe missing-weather strategy for Phase 3.
+4. **Official Variable Units Verification:** Confirm inferred NASA POWER variable definitions and units against official competition documentation.
+5. **Multi-Date Environments & Representation Choice:** Decide in Phase 3–4 how to align weather windows for environments with multiple planting/harvest dates and benchmark tabular temporal aggregations vs. sequence encoders under temporal CV.
+
+### Next Step
+- Await user approval before proceeding to **Phase 2.6**.
+
 
 
 

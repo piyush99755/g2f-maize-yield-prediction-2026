@@ -138,5 +138,22 @@ This document tracks significant technical, methodological, and architectural de
 - **Alternatives Considered:** Immediately dropping sparse soil columns, replacing censored strings, or imputing missing soil years during EDA — rejected to preserve strict Phase 2 read-only boundaries.
 - **Validation Evidence:** Fresh-kernel execution of [notebooks/03_soil_data_eda.ipynb](../notebooks/03_soil_data_eda.ipynb) and local report `docs/SOIL_DATA_EDA.md`.
 
+---
+
+## DEC-010 — Weather Join Cardinality, Harvest-Date Leakage Guardrail & Deferred Temporal Feature Selection
+
+- **Date:** 2026-11-28
+- **Status:** Proposed *(Provisional — pending 2026 test weather schema & cutoff verification)*
+- **Context:** Daily training weather is supplied in two parallel files (`full_year` and `seasons_only`) keyed by `(Env, Date)` with a many-to-many relationship to plot-level trait records on `Env` alone, and `seasons_only` start/end dates track trial planting/harvest windows.
+- **Decision:**
+  1. Never join raw daily weather directly onto plot-level trait tables on `Env` alone; Phase 3+ pipelines must aggregate weather to `Env`-level summaries (many-to-one left join) or index daily weather tensors separately by `Env`.
+  2. Never combine/concatenate `full_year` and `seasons_only`; select a single authoritative weather source in Phase 3 after auditing 2026 test weather files.
+  3. Provisionally prohibit using `seasons_only` sequence length, end date, or post-harvest weather dates as direct predictors to prevent harvest-date / temporal leakage.
+  4. Defer selection of all temporal aggregation windows, growing degree day thresholds, stress indices, and tabular-vs-sequence representations until 2026 test weather coverage and temporal CV benchmarks are established.
+- **Rationale:** Prevents catastrophic memory blowup from many-to-many joins, eliminates subtle harvest-timing leakage from `seasons_only` boundaries, and avoids premature feature-engineering assumptions before inspecting 2026 test inputs.
+- **Alternatives Considered:** Pre-defining fixed monthly windows or GDD temperature thresholds during EDA — rejected to maintain strict separation between Phase 2 EDA and Phase 3–4 modeling decisions.
+- **Validation Evidence:** Fresh-kernel execution of [notebooks/04_weather_data_eda.ipynb](../notebooks/04_weather_data_eda.ipynb) and local report `docs/WEATHER_DATA_EDA.md`.
+
+
 
 
