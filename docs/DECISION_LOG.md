@@ -170,6 +170,22 @@ This document tracks significant technical, methodological, and architectural de
 - **Alternatives Considered:** Extracting `400kSites.vcf.gz` to disk, converting all genotypes eagerly into dense `float64` tables, or computing global PCA/GRM across the full `2014–2027` panel before CV — rejected due to hardware limits and transductive leakage risks.
 - **Validation Evidence:** Fresh-kernel execution of [notebooks/05_genotype_data_eda.ipynb](../notebooks/05_genotype_data_eda.ipynb) and local report `docs/GENOTYPE_DATA_EDA.md`.
 
+---
+
+## DEC-012 — Provisional EC Eligibility, Unresolved Crop-Simulation Provenance & Redundancy Guardrails
+
+- **Date:** 2026-11-29
+- **Status:** Proposed *(Provisional — pending 2026 test EC schema, provenance, and competition-rule verification)*
+- **Context:** Phase 2.7 EDA of `6_Training_EC_Data_2014_2025.csv` revealed an environment-level (`1 row per Env`) phenological-stage simulation grid lacking a local data dictionary, containing bitwise-identical column pairs (`PotInf_* == PotRunoff_*`, `yield_EnGMat == yield_MatHar`, `HI32_GerEme == CumHI32_GerEme`), dense cross-stage correlation clusters, negative/extreme numerical anomalies in `SDR_*`, ambiguous abbreviations (`T_*`, `Flow_*`, `Flux_*`, `WaterTable_*`), incomplete historical environment coverage, and environment-level simulated `yield_*` / `biomass_*` / `*_MatHar` outputs with unverified simulation provenance.
+- **Decision:**
+  1. Neither approve nor permanently reject simulated `yield_*` or `biomass_*` as model inputs during EDA; classify them as **unresolved** until official simulation provenance (inputs, calibration, harvest-date usage) and 2026 testing EC availability are verified.
+  2. Provisionally exclude exact duplicate columns (`PotRunoff_*` and one member of duplicate initial-stage pairs) and post-maturity `*_MatHar` columns pending Phase 3 test-schema and cutoff audit, while retaining raw files unmodified.
+  3. Flag `SDR_*` numerical blowups/negatives and ambiguous abbreviations (`T_*`, `Flow_*`, `Flux_*`, `PotInf_*`, `WaterTable_*`) as **unresolved** requiring confirmation before preprocessing or modeling.
+  4. Enforce many-to-one **left joins** on `Env` when integrating EC with plot-level trait records in Phase 3+ so environments lacking EC data are never silently dropped; defer feature pruning, regularization, or learned-vs-EC benchmarking to Phase 3–4 temporal CV.
+- **Rationale:** Prevents premature leakage from unverified simulation outputs or post-maturity windows, avoids inventing unverified scientific meanings, eliminates exact collinearity traps cleanly in Phase 3, and preserves all historical training environments across incomplete modalities.
+- **Alternatives Considered:** Immediately approving all EC features including `yield_MatHar`, or immediately discarding the entire EC table before auditing 2026 testing files — both rejected as premature prior to test-schema verification.
+- **Validation Evidence:** Fresh-kernel execution of [notebooks/06_environmental_covariates_eda.ipynb](../notebooks/06_environmental_covariates_eda.ipynb) and local report `docs/ENVIRONMENTAL_COVARIATES_EDA.md`.
+
 
 
 

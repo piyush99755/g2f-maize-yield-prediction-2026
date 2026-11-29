@@ -300,7 +300,41 @@ This journal records chronological development milestones, technical concepts, i
 5. **2026 Test Hybrid Coverage:** Verify exact genotype coverage of 2026 testing hybrids in Phase 3.
 
 ### Next Step
-- Await user approval before proceeding to **Phase 2.7**.
+- Proceed to Phase 2.7 (Training Environmental Covariates EDA) upon approval.
+
+---
+
+## 2026-11-29 — Phase 2.7: Training Environmental Covariates EDA (Workflow & Engineering Log)
+
+> **Data-Sharing Guardrail (`DEC-007`):** Per repository policy, all data-derived statistics, counts, raw-record previews, environment lists, and visualizations from the environmental covariates dataset are stored strictly locally (`docs/ENVIRONMENTAL_COVARIATES_EDA.md` and `reports/figures/local/`, both excluded via `.gitignore`) pending explicit clarification of competition data-sharing permissions. This committed journal entry records methodology, verification checks, provenance/leakage guardrails, and unresolved technical questions only.
+
+### Phase 2.6 Closeout
+- Documented seven unresolved genotype-data precautions in local `docs/GENOTYPE_DATA_EDA.md` (selected SNP identity vs. complete genomic identity, biological differences in reciprocal crosses, biallelic MAF vs. collapsed multiallelic frequency, case-only hybrid ID verification prior to normalization, preserving supplied encoding semantics, fold-specific inductive preprocessing default vs. transductive evaluation, and deferral of full 400k-marker processing).
+
+### Context & Objective
+- Built and executed [notebooks/06_environmental_covariates_eda.ipynb](../notebooks/06_environmental_covariates_eda.ipynb) to inspect `6_Training_EC_Data_2014_2025.csv` alongside read-only environment-key and diagnostic target audits against previously analyzed trait, metadata, soil, and weather tables.
+- Preserved all raw files unmodified; did not clean, impute, remove features, run PCA/feature selection, create merged datasets, inspect testing datasets, or process 400k genotype markers.
+
+### Methodology & Implementation Details
+- **Reproducible Schema & Structural Decomposition:** Resolved paths relative to the repository root, inspected headers and sample rows prior to full load with Pandas' C engine, decomposed all columns across `<BaseVariable>_<PhenologicalStage>` families, and explicitly separated empirically verified structure from APSIM-style inferred definitions and unknown/ambiguous abbreviations (notably flagging `T_*`, `Flow_*`, `Flux_*`, `PotInf_*`, `PotRunoff_*`, and `WaterTable_*` for official confirmation rather than inventing definitions).
+- **Data Quality, Granularity & Redundancy Audits:** Checked duplicate rows, `Env` primary-key uniqueness, distinct environments sharing identical EC feature vectors, missingness by variable/environment/year, raw CSV NA tokens (`keep_default_na=False`), numeric parsing errors, infinities, sentinels, constant/near-constant columns, bitwise-identical feature columns (`PotInf_*` vs. `PotRunoff_*`, `yield_EnGMat` vs. `yield_MatHar`, `HI32_GerEme` vs. `CumHI32_GerEme`), physical plausibility (including negative and extreme `SDR_*` ratios), full pairwise Pearson correlation structure, and high-correlation feature clusters.
+- **Provenance, Simulated Yield & Cross-Dataset Audits:** Audited simulated `yield_*` conceptually and diagnostically against environment-mean observed yield without approving or rejecting it prematurely (`DEC-012`), distinguished environment-level simulation outputs from plot-level `Yield_Mg_ha` under the within-environment Pearson $r$ metric, and ran a five-table read-only environment coverage audit (`Trait`, `Metadata`, `Soil`, `Weather`, `EC`) including cross-modality recovery checks.
+- **Conceptual ML Framing & Provisional Eligibility:** Explained environmental covariates, derived features, crop simulation models, redundancy, multicollinearity, target proxies, prediction-time eligibility, and scientific feature engineering vs. learned representations, classifying columns provisionally into identifier, candidate, provisionally excluded, and unresolved groups pending 2026 test-schema audit.
+
+### Verification & Output Hygiene
+- Executed all code cells cleanly from a fresh `g2f-maize-2026` kernel with zero errors and zero warnings.
+- Archived full data-derived findings locally in `docs/ENVIRONMENTAL_COVARIATES_EDA.md` and generated four local figures under `reports/figures/local/`.
+- Added `docs/ENVIRONMENTAL_COVARIATES_EDA.md` to `.gitignore` and stripped all cell outputs, execution counts, and execution metadata from `notebooks/06_environmental_covariates_eda.ipynb`.
+
+### Unresolved Technical Questions (Tracked for Phase 2.8 / Phase 3)
+1. **2026 Test EC Availability & Schema:** Confirm whether 2026 testing provides an EC table, which columns match training, and what share of 2026 test environments are covered.
+2. **Official EC Provenance, Units & Ambiguous Variables:** Confirm simulation software/version, units, per-stage aggregation rules, exact definitions of `T`, `Flow`, `Flux`, `PotInf`/`PotRunoff`, `HI32`, and `WaterTable` zero encoding.
+3. **Simulated `yield_*`, `biomass_*` & `*_MatHar` Leakage Review:** Verify whether simulator runs used observed harvest dates, cultivar-specific parameters, or historical yield calibration before approving or excluding simulated outputs.
+4. **`SDR_*` Numerical Blowups & Negative Values:** Investigate root cause of negative and extreme `SDR` values before any Phase 3 preprocessing.
+5. **Missing-EC Environment Strategy:** Design leakage-safe Phase 3 handling for trait environments absent from EC (especially non-US locations) without dropping plot rows.
+
+### Next Step
+- Await user approval before proceeding to **Phase 2.8**.
 
 
 
