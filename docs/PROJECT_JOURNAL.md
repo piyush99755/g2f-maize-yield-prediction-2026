@@ -334,7 +334,43 @@ This journal records chronological development milestones, technical concepts, i
 5. **Missing-EC Environment Strategy:** Design leakage-safe Phase 3 handling for trait environments absent from EC (especially non-US locations) without dropping plot rows.
 
 ### Next Step
-- Await user approval before proceeding to **Phase 2.8**.
+- Proceed to Phase 2.8 (Testing Dataset Inspection and Training Compatibility Audit) upon approval.
+
+---
+
+## 2026-11-29 — Phase 2.8: Testing Dataset Inspection & Training Compatibility Audit (Workflow & Engineering Log)
+
+> **Data-Sharing Guardrail (`DEC-007`):** Per repository policy, all data-derived statistics, counts, environment/hybrid lists, compatibility counts, and visualizations from the 2026 testing datasets are stored strictly locally (`docs/TESTING_DATA_EDA.md` and `reports/figures/local/`, both excluded via `.gitignore`) pending explicit clarification of competition data-sharing permissions. This committed journal entry records methodology, verification checks, structural compatibility discoveries, and unresolved technical questions only.
+
+### Phase 2.7 Closeout
+- Documented six unresolved environmental covariate precautions in local `docs/ENVIRONMENTAL_COVARIATES_EDA.md` (unverified simulation engine/units/aggregation rules, ambiguous abbreviations including `T_*`/`Flow_*`/`Flux_*`/`PotInf_*`/`PotRunoff_*`/`HI32_*`/`WaterTable_*`, exact duplicate columns and shared environment vectors, `SDR_*` numerical anomalies, unresolved simulated `yield_*`/`biomass_*`/`*_MatHar` provenance, and retention of missing-EC environments).
+
+### Context & Objective
+- Recursively inventoried `data/raw/testing/` (confirming presence of the official 2026 submission template, testing metadata, testing soil, full-year and seasons-only testing weather, and testing environmental covariates) and built/executed [notebooks/07_testing_data_eda.ipynb](../notebooks/07_testing_data_eda.ipynb) to audit schema compatibility, temporal cutoffs, genotype coverage (using only the smaller `2k` numeric file), generalization regimes, and feature eligibility against historical training datasets.
+- Preserved all raw files unmodified; did not clean, impute, create merged tables, engineer features, train models, generate submissions, or process the `400k` VCF.
+
+### Methodology & Key Structural Discoveries
+- **Submission Template & Granularity Audit:** Verified exact column schema (`Env`, `Hybrid`, `Yield_Mg_ha`), primary-key uniqueness on `(Env, Hybrid)`, empty placeholder target column, and preservation of original template row order — confirming that prediction granularity is unique `(Env, Hybrid)` rather than plot-level replicates.
+- **Metadata Relocation & Schema Alignment:** Confirmed that `Date_Planted` and `Plot_Area_ha` move from plot-level training trait records to environment-level testing metadata, while `Date_Harvested` and all co-measured harvest/in-season traits are absent in testing.
+- **Soil Coverage & Timing Audit:** Audited schema identity, lab panel uniformity, sampling depth values, late post-planting soil receipt dates, and testing environment coverage gaps (`DEC-013`).
+- **Weather Cutoff & Leakage Proof:** Audited daily granularity, per-variable missingness, and exact latest non-null dates across both full-year and seasons-only testing weather — confirming the November extraction cutoff, earlier solar-radiation cutoffs (including a mid-season single-day shortwave gap and an earlier late-summer cutoff for PAR and DNI), and the fundamental structural incompatibility between harvest-aligned historical `seasons_only` windows and fixed-cutoff testing `seasons_only` windows (`DEC-013`).
+- **Genotype Coverage & Generalization Audit:** Audited 2026 testing hybrid coverage on `2kSites_numeric.txt`, reciprocal/identical selected 2k profiles, and location generalization explicitly distinguishing location identifiers (`Experiment_Code`) from verified physical GPS locations via Haversine proximity — confirming that unseen hybrids and unseen location–hybrid combinations dominate the 2026 evaluation grid and demonstrating concrete physical site relocation under reused `Experiment_Code` labels.
+- **Testing EC & Distribution Shift Audit:** Verified identical 204-column schema, persistent exact column duplicates, persistent `SDR_*` anomalies, populated simulated `yield_*`/`biomass_*`, and two-sample KS distribution comparisons against training EC.
+- **Training–Testing Feature Compatibility Inventory:** Synthesized a complete local feature compatibility inventory with mutually exclusive statuses (`Candidate`, `Provisionally Excluded`, `Unresolved`) and separate warning flags, explicitly deferring final feature approval to Phase 3–4 CV.
+
+### Verification & Output Hygiene
+- Executed all code cells cleanly from a fresh `g2f-maize-2026` kernel with zero errors and zero warnings.
+- Archived complete data-derived findings and compatibility inventory in local `docs/TESTING_DATA_EDA.md` and generated three local figures under `reports/figures/local/`.
+- Added `docs/TESTING_DATA_EDA.md` to `.gitignore` and stripped all cell outputs, execution counts, and execution metadata from `notebooks/07_testing_data_eda.ipynb`.
+
+### Unresolved Technical Questions (Tracked for Phase 2.9 / Phase 3)
+1. **Leakage-Safe Weather Cutoff Alignment:** Define a unified Phase 3 weather aggregation cutoff matching testing availability across both non-radiation and earlier-truncated solar-radiation channels.
+2. **EC Provenance & Simulated `yield_*` Policy:** Resolve whether EC simulated yield, biomass, and `*_MatHar` columns are eligible and safe to include after verifying simulation provenance and running CV ablations.
+3. **Soil Missingness & Late-Sampling Policy:** Design Phase 3 handling for substantial testing soil missingness, post-planting sampling dates, and new sampling depth values without overfitting soil-available environments.
+4. **Validation Scheme Design (Phase 3):** Construct temporal + unseen-hybrid + unseen-location grouped CV reflecting the true 2026 generalization mix (dominated by unseen hybrids and unseen location–hybrid pairs).
+
+### Next Step
+- Await user approval before proceeding to **Phase 2.9**.
 
 
 

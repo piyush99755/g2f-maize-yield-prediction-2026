@@ -186,6 +186,22 @@ This document tracks significant technical, methodological, and architectural de
 - **Alternatives Considered:** Immediately approving all EC features including `yield_MatHar`, or immediately discarding the entire EC table before auditing 2026 testing files — both rejected as premature prior to test-schema verification.
 - **Validation Evidence:** Fresh-kernel execution of [notebooks/06_environmental_covariates_eda.ipynb](../notebooks/06_environmental_covariates_eda.ipynb) and local report `docs/ENVIRONMENTAL_COVARIATES_EDA.md`.
 
+---
+
+## DEC-013 — Testing Compatibility Guardrails, Unified Weather Cutoffs & Generalization-Aligned Validation Requirements
+
+- **Date:** 2026-11-29
+- **Status:** Proposed *(Provisional — establishes Phase 3 design constraints; final feature selection deferred to Phase 3–4 CV)*
+- **Context:** Phase 2.8 audit of the 2026 testing datasets against historical `2014–2025` training datasets revealed: (a) submission granularity is unique `(Env, Hybrid)` rather than plot-level; (b) `Date_Planted` and `Plot_Area_ha` shift from training Trait to testing Metadata while `Date_Harvested` and all harvest/in-season traits are absent in testing; (c) testing `seasons_only` weather ends at a fixed November cutoff (rather than `Date_Harvested + 14d` as in training) and solar-radiation channels truncate even earlier; (d) substantial testing soil missingness and post-planting soil receipt dates; (e) reused `Experiment_Code` labels can correspond to physically relocated GPS sites; and (f) unseen hybrids and unseen location–hybrid pairs dominate the 2026 evaluation grid.
+- **Decision:**
+  1. **Prohibit harvest-aligned weather windows:** Never use `seasons_only` end dates, sequence lengths, or `Date_Harvested`-anchored aggregations; Phase 3 weather pipelines must align training and testing identically using planting-relative fixed-DAP windows and/or fixed calendar cutoffs respecting both the November weather cutoff and earlier solar-radiation cutoffs.
+  2. **Preserve submission granularity & order:** Phase 3–4 pipelines must train and evaluate with explicit plot-to-`(Env, Hybrid)` aggregation discipline matching the exact official submission template key order.
+  3. **Prioritize unseen-hybrid & temporal/spatial CV:** Phase 3 validation must explicitly evaluate generalization to **new years**, **unseen hybrids**, and **unseen/physically shifted locations** (verifying GPS coordinates rather than relying solely on `Experiment_Code`).
+  4. **Non-final feature compatibility status:** Maintain the mutually exclusive (`Candidate`, `Provisionally Excluded`, `Unresolved`) compatibility inventory in local `docs/TESTING_DATA_EDA.md` without finalizing model features until Phase 3 preprocessing and Phase 4 CV ablations verify predictive value and leakage safety.
+- **Rationale:** Eliminates structural train–test skew and harvest-date leakage in weather features, ensures local validation mirrors the actual 2026 unseen-hybrid generalization task, and prevents feature approval based solely on column presence.
+- **Alternatives Considered:** Using raw `seasons_only` summary statistics directly across training and testing, or evaluating models only via random plot-level K-fold CV — both rejected due to severe harvest-date leakage and overoptimistic validation on seen hybrids/environments.
+- **Validation Evidence:** Fresh-kernel execution of [notebooks/07_testing_data_eda.ipynb](../notebooks/07_testing_data_eda.ipynb) and local report `docs/TESTING_DATA_EDA.md`.
+
 
 
 
