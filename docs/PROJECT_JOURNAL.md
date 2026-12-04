@@ -370,7 +370,35 @@ This journal records chronological development milestones, technical concepts, i
 4. **Validation Scheme Design (Phase 3):** Construct temporal + unseen-hybrid + unseen-location grouped CV reflecting the true 2026 generalization mix (dominated by unseen hybrids and unseen location–hybrid pairs).
 
 ### Next Step
-- Await user approval before proceeding to **Phase 2.9**.
+- Proceed to Phase 2.9 (Consolidated Exploratory Data Analysis and Data Readiness Assessment) upon approval.
+
+---
+
+## 2026-12-04 — Phase 2.9: Consolidated EDA & Data Readiness Assessment (Phase 2 Closeout)
+
+> **Data-Sharing Guardrail (`DEC-007`):** Per repository policy, all data-derived statistics, counts, compatibility inventories, risk evidence, and visualizations are archived strictly locally (`docs/CONSOLIDATED_EDA.md`, `docs/local/*`, and `reports/figures/local/`, all excluded via `.gitignore`) pending explicit clarification of competition data-sharing permissions. This committed journal entry records methodology, deliverables, phase governance, and readiness handoff only.
+
+### Phase 2.8 Closeout
+- Documented twelve unresolved testing-data and compatibility precautions in local `docs/TESTING_DATA_EDA.md` (distinguishing observed hybrid IDs from hybrids with valid historical yield labels, GPS proximity vs. identical physical fields, soil lab receipt vs. actual field sampling dates, KS test multiple-comparison/correlation/sample-size cautions, standardized mean-shift formula clarification, testing-only duplicate equality limits, mirroring weather/radiation cutoffs in validation, simulated yield/biomass availability vs. eligibility, planting-date/plot-area granularity differences, identical selected SNP profiles vs. full genomic identity, expanding the group inventory to exhaustive column level, and confirming Phase 3 as literature & pretrained model research).
+
+### Context & Objective
+- Built and executed [notebooks/08_consolidated_eda.ipynb](../notebooks/08_consolidated_eda.ipynb) as the final Phase 2 read-only consolidation across all historical training and 2026 testing datasets to quantify complete-case join loss, generate exhaustive machine-readable column-level and marker-level compatibility inventories, evaluate generalization structure (including valid-yield vs. ID-only history and historical cohort-rotation cycles), and establish a formal Leakage Risk Register and Phase 3 Research Question Register.
+- Preserved all raw files unmodified; did not perform production preprocessing, cleaning, imputation, feature engineering, integrated dataset creation, model training, final validation split freezing, pretrained model downloads, literature searches, or full `400k` marker processing.
+
+### Methodology & Deliverables Produced (Local Gitignored)
+- **Consolidated 15-File Inventory & Relationship Architecture:** Cross-checked all training and testing datasets against Phases 2.1–2.8 and documented join keys, cardinalities, many-to-many daily weather hazards, and plot-to-`(Env, Hybrid)` granularity shifts (`docs/CONSOLIDATED_EDA.md` + local architecture diagram).
+- **Consolidated Coverage & Complete-Case Join Loss Diagnostics:** Quantified progressive inner-join data loss across historical modalities and mapped testing environments missing multiple optional modalities, formally motivating mandatory left-join semantics and missing-modality learning (`DEC-014`).
+- **Exhaustive Machine-Readable Compatibility Inventories:** Generated `docs/local/feature_compatibility_inventory.csv` (covering every original tabular column plus genotype file-level records) and `docs/local/genotype_2k_marker_inventory.csv` (covering every `2k` SNP marker with biallelic/multiallelic metadata), asserting 100% column coverage and strictly mutually exclusive primary statuses (`Candidate`, `Provisionally Excluded`, `Unresolved`) alongside separate identifier, target, leakage, redundancy, missingness, and provenance flags.
+- **Generalization & Candidate Validation Synthesis:** Quantified observed-ID vs. valid-historical-yield distinction, parental inbred sharing diagnostics, and rolling historical unseen-hybrid cohort rotation patterns to propose four candidate validation strategies (year-based, hybrid-grouped, physical-site grouped, and combined year-plus-unseen-hybrid validation) without freezing splits prematurely.
+- **Leakage Risk Register & Phase 3 Research Handoff:** Compiled `docs/local/LEAKAGE_RISK_REGISTER.md` (distinguishing confirmed incompatibilities, potential risks, and unresolved questions across twelve risk categories) and `docs/local/PHASE3_RESEARCH_QUESTIONS.md` (prioritizing eleven literature and pretrained-model research domains bounded by the competition date rule and local hardware constraints).
+
+### Verification & Output Hygiene
+- Executed all code cells in [notebooks/08_consolidated_eda.ipynb](../notebooks/08_consolidated_eda.ipynb) cleanly from a fresh `g2f-maize-2026` kernel with zero errors and zero warnings.
+- Added `docs/CONSOLIDATED_EDA.md` and `docs/local/` to `.gitignore`, verified all local reports, CSV inventories, and figures remain untracked and ignored, and stripped all outputs, execution counts, and execution metadata from `notebooks/08_consolidated_eda.ipynb`.
+- Updated `README.md` roadmap and project status to reflect Phase 2 completion and Phase 3 research handoff.
+
+### Next Step
+- **Phase 2 (Exploratory Data Analysis) is complete.** Await user approval before proceeding to **Phase 3 — Scientific Literature and Pretrained Model Research**.
 
 
 

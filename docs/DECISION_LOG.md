@@ -202,6 +202,22 @@ This document tracks significant technical, methodological, and architectural de
 - **Alternatives Considered:** Using raw `seasons_only` summary statistics directly across training and testing, or evaluating models only via random plot-level K-fold CV — both rejected due to severe harvest-date leakage and overoptimistic validation on seen hybrids/environments.
 - **Validation Evidence:** Fresh-kernel execution of [notebooks/07_testing_data_eda.ipynb](../notebooks/07_testing_data_eda.ipynb) and local report `docs/TESTING_DATA_EDA.md`.
 
+---
+
+## DEC-014 — Phase 2 Closure, Exhaustive Compatibility Governance & Phase 3 Research Sequencing
+
+- **Date:** 2026-12-04
+- **Status:** Accepted *(governs transition from Phase 2 EDA to Phase 3 Literature & Pretrained Model Research)*
+- **Context:** Phases 2.1–2.9 completed strictly read-only inspection of all historical training files and 2026 testing files, culminating in an exhaustive machine-readable column/marker compatibility inventory, a twelve-category Leakage Risk Register, complete-case join loss diagnostics, and generalization structure analysis.
+- **Decision:**
+  1. **Formal Phase 2 Closure & Non-Final Feature Governance:** Treat the local exhaustive column-level (`docs/local/feature_compatibility_inventory.csv`) and 2k marker-level (`docs/local/genotype_2k_marker_inventory.csv`) inventories as the authoritative pre-modeling audit baseline with mutually exclusive primary statuses (`Candidate`, `Provisionally Excluded`, `Unresolved`) — without finalizing production feature selection during EDA.
+  2. **Mandatory Left-Join & Missing-Modality Architecture:** Prohibit complete-case inner joins across environmental/soil/EC/genotype modalities in future pipelines due to severe historical and testing observation loss; require left joins anchored on trait plots (training) and `(Env, Hybrid)` submission keys (testing) paired with explicit missing-modality handling.
+  3. **Cohort-Rotation & Cutoff-Mirrored Validation Requirement:** Defer final validation split freezing until after Phase 3 research, while requiring Phase 4 validation designs to account for two-year hybrid cohort rotation, unseen hybrids, physical GPS site identity, `(Env, Hybrid)` granularity, and mirrored 2026 weather/radiation cutoffs.
+  4. **Phase 3 Scope Boundary:** Sequence **Phase 3 strictly as Scientific Literature and Pretrained Model Research** (guided by `docs/local/PHASE3_RESEARCH_QUESTIONS.md` and `docs/local/LEAKAGE_RISK_REGISTER.md`), deferring production preprocessing, feature engineering, pretrained model downloads, and model training to Phase 4+ after research synthesis and competition-rule/hardware screening.
+- **Rationale:** Consolidates all empirical Phase 2 safeguards into reproducible governance artifacts so Phase 3 literature review and Phase 4 engineering directly target verified bottlenecks (unseen-hybrid genomic prediction, $G \times E$ interactions, weather cutoffs, missing modalities, and EC provenance) without premature implementation.
+- **Alternatives Considered:** Jumping directly from EDA into production feature engineering or freezing ad-hoc validation splits prior to reviewing published G2F competition methodology and pretrained-model contamination constraints — rejected to preserve research rigor and leakage discipline.
+- **Validation Evidence:** Fresh-kernel execution of [notebooks/08_consolidated_eda.ipynb](../notebooks/08_consolidated_eda.ipynb), local report `docs/CONSOLIDATED_EDA.md`, and local Gitignored inventories/registers under `docs/local/`.
+
 
 
 

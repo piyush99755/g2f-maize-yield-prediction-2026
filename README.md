@@ -110,16 +110,16 @@ python -c "import numpy, pandas, scipy, matplotlib, seaborn, sklearn, jupyter, i
 
 1. **Phase 1 — Project Initialization** *(Completed)*
    - Repository structure, `.gitignore`, isolated Python environment, Jupyter kernel, documentation, and initial Git/GitHub setup.
-2. **Phase 2 — Data Ingestion & Exploratory Data Analysis** *(Pending approval)*
-   - Inspect raw competition schemas, missingness, temporal coverage (2014–2025 vs. 2026), hybrid/environment overlap, target distribution, and official evaluation rules.
-3. **Phase 3 — Validation Strategy & Baseline Pipeline** *(Planned)*
-   - Design leakage-safe validation splits aligned with 2026 forecasting, implement official metric computation, and build reproducible baseline models.
-4. **Phase 4 — Feature Engineering & Multimodal Integration** *(Planned)*
-   - Integrate genetic representations, weather summaries, soil variables, management metadata, and environmental covariates inside fold-safe pipelines.
-5. **Phase 5 — Iterative Modeling, Ensembling & Error Analysis** *(Planned)*
-   - Explore diverse model families, perform systematic ablation studies, diagnose per-environment and per-hybrid errors, and evaluate ensembling.
+2. **Phase 2 — Data Ingestion & Exploratory Data Analysis (`Phases 2.1–2.9`)** *(Completed)*
+   - Strictly read-only inspection of all historical training (`2014–2025`, plus `2014–2027` genotypes) and 2026 testing datasets across eight reproducible notebooks (`notebooks/01_trait_data_eda.ipynb` through `notebooks/08_consolidated_eda.ipynb`), culminating in a local consolidated readiness assessment, exhaustive column/marker compatibility inventory, leakage risk register, and Phase 3 research handoff.
+3. **Phase 3 — Scientific Literature & Pretrained Model Research** *(Pending approval)*
+   - Review published G2F maize yield prediction methods, previous competition solutions, genomic prediction/GBLUP, $G \times E$ interaction modeling, weather sequence modeling, crop-simulation integration, missing-modality learning, and pretraining compliance/feasibility prior to production pipeline design.
+4. **Phase 4 — Validation Design, Preprocessing & Baseline Pipeline** *(Planned)*
+   - Freeze leakage-safe validation splits aligned with 2026 generalization and weather cutoffs, implement official metric evaluation, and establish reproducible baselines.
+5. **Phase 5 — Feature Engineering, Multimodal Integration & Iterative Modeling** *(Planned)*
+   - Integrate genetic, weather, soil, metadata, and environmental covariate representations inside fold-local pipelines, run controlled ablations, and evaluate diverse model families and ensembling.
 6. **Phase 6 — Final Verification & Submission Packaging** *(Planned)*
-   - End-to-end reproducibility checks, submission integrity validation, and final reporting.
+   - End-to-end reproducibility checks, submission integrity verification, and final reporting.
 
 ## Reproducibility Principles
 
@@ -128,18 +128,18 @@ python -c "import numpy, pandas, scipy, matplotlib, seaborn, sklearn, jupyter, i
 - **Deterministic Execution:** Random seeds, split definitions, and preprocessing steps will be fixed and recorded in `configs/` and `docs/PROJECT_JOURNAL.md`.
 - **Modular Code Over Ad-Hoc Notebooks:** Notebooks are reserved for exploration and visualization; production data, feature, training, and evaluation logic belongs in `src/` with tests in `tests/`.
 - **Traceable Decisions:** Significant modeling, validation, and engineering choices are documented in `docs/DECISION_LOG.md` with rationale and validation evidence.
+- **Conservative Data-Sharing Hygiene (`DEC-007`):** Raw datasets, data-derived EDA reports/inventories (`docs/*_EDA.md`, `docs/local/`), executed notebook outputs, and local figures (`reports/figures/local/`) remain strictly local and excluded via `.gitignore` pending explicit confirmation of competition data-sharing terms.
 
 ## Data Leakage Prevention Principles
 
 - **Temporal Integrity:** Because the task predicts 2026 outcomes from 2014–2025 historical seasons, validation schemes and feature pipelines must respect year boundaries and prohibit future information from leaking into past folds.
 - **Strict Train/Test Isolation:** Testing data in `data/raw/testing/` must never be used to fit scalers, imputers, encoders, dimensionality reduction, or feature selection steps.
 - **Fold-Local Preprocessing:** Every data-dependent transformation (imputation, normalization, target encoding, PCA/kinship projections, feature selection) must be fit exclusively on each training fold and applied to the corresponding validation fold.
-- **Target & Post-Harvest Leakage Audits:** Candidate predictors will be audited during EDA to ensure no post-harvest measurements or target-derived quantities unavailable at prediction time are used as model inputs.
-- **Group Awareness:** Validation design will account for shared environments, locations, years, and hybrids to avoid optimistic leakage across correlated plots or replicates.
+- **Target & Post-Harvest Leakage Audits:** Candidate predictors are audited against 2026 testing availability and prediction-time cutoffs to exclude unavailable post-harvest measurements and harvest-aligned leakage windows.
+- **Group Awareness:** Validation design accounts for shared environments, physical locations, years, experimental replicates, and hybrids to avoid optimistic leakage across correlated plots or genetic relatives.
 
 ## Current Project Status
 
-- **Phase:** Phase 1 — Project Initialization (Complete)
-- **Data Processing / EDA:** Not started
-- **Feature Engineering / Model Training:** Not started
-- **Next Milestone:** Awaiting approval to proceed to Phase 2 (Data Ingestion & Exploratory Data Analysis).
+- **Phase:** Phase 2 — Exploratory Data Analysis & Data Readiness Assessment (**Complete**, `Phases 2.1–2.9`)
+- **Production Preprocessing / Feature Engineering / Model Training:** Not started
+- **Next Milestone:** Awaiting approval to proceed to **Phase 3 — Scientific Literature and Pretrained Model Research**.
