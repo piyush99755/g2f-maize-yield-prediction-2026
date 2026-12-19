@@ -400,6 +400,34 @@ This journal records chronological development milestones, technical concepts, i
 ### Next Step
 - **Phase 2 (Exploratory Data Analysis) is complete.** Await user approval before proceeding to **Phase 3 — Scientific Literature and Pretrained Model Research**.
 
+---
+
+## 2026-12-19 — Phase 2.10: Official Testing Dataset Update & Reconciliation (Workflow & Engineering Log)
+
+> **Data-Sharing Guardrail (`DEC-007`):** Per repository policy, all data-derived statistics, SHA-256 file digests, exact row/cell diffs, environment/hybrid coverage counts, and visualizations from the updated testing dataset reconciliation are stored strictly locally (`docs/TESTING_DATA_RECONCILIATION.md`, versioned addenda in local `docs/TESTING_DATA_EDA.md`, `docs/CONSOLIDATED_EDA.md`, `docs/local/LEAKAGE_RISK_REGISTER.md`, and `reports/figures/local/`, all excluded via `.gitignore`). This committed journal entry records methodology, verification checks, engineering guardrails, and governance decisions only.
+
+### Context & Objective
+- Following the official December 15, 2026 competition testing update announcement, executed a strictly read-only reconciliation audit in [notebooks/09_testing_data_reconciliation.ipynb](../notebooks/09_testing_data_reconciliation.ipynb) comparing the preserved original testing baseline against the updated official testing archive and updated competition README without modifying, deleting, or overwriting any raw files.
+- Did not repeat historical training EDA unnecessarily, did not perform data cleaning, imputation, feature engineering, model training, validation split freezing, or competition submissions, and did not extract or load the `400k` VCF file.
+
+### Methodology & Key Structural Discoveries
+- **Dual-Version Preservation & Read-Only In-Memory Reconciliation:** Verified recursively that both the original extracted testing folder and the newly downloaded updated testing archive coexist unmodified under `data/raw/testing/`. Verified distinct file versions via cryptographic SHA-256 digests and structural schema checks (never relying on timestamps alone) and streamed the updated CSVs directly from the archive in memory via Python's standard library `zipfile` module, enabling exact composite-key and cell-by-cell comparisons without altering raw files on disk.
+- **Official README Change-Log & Provenance Parsing:** Extracted the competition README tables and change log directly from the `.docx` archive using Python's standard library (`zipfile` + `xml.etree.ElementTree`, zero added dependencies) to separate organizer-confirmed updates from independently verified file diffs and unresolved discrepancies. Confirmed official NASA POWER parameter units/release-lag explanations, APSIM NextGen generic simulation provenance for environmental covariates, soil laboratory column definitions, and PHG/TASSEL genotype provenance.
+- **Template, Metadata, Soil, Weather, Genotype & EC Reconciliation:**
+  - Verified exact submission template schema, composite `(Env, Hybrid)` key uniqueness, empty target column, relative row-ordering preservation, environment removals, and additional unscored row removals across retained environments.
+  - Audited exact cell-by-cell metadata updates across retained environments (including improved management/plot-area/GPS completeness, date-typo and spreadsheet-format fixes, and newly populated post-season comments/external weather URLs reinforcing provisional exclusion).
+  - Identified a critical discrepancy in the updated soil table: while new environments were added with zero edits to prior records, one removed environment remains present as a leftover row in the soil CSV — confirming that downstream pipelines must strictly anchor joins on the updated submission template rather than assuming identical environment sets across auxiliary files.
+  - Confirmed exact bitwise/NaN equivalence across all retained environments for both weather files (`full_year` and `seasons_only`) and the environmental covariate table, preserving all previously established harvest-date, solar-radiation cutoff, and unresolved EC provenance guardrails (`DEC-012`, `DEC-013`).
+  - Re-audited `2k` numeric genotype coverage, seen vs. unseen hybrids (with valid historical yield verification), parent-line familiarity, identical `2k` SNP profiles (distinguishing hybrid identity from selected-marker identity), physical GPS site proximity, updated multimodal complete-case loss, and historical even-year cohort alignment (`DEC-015`).
+
+### Verification & Output Hygiene
+- Executed all code cells in [notebooks/09_testing_data_reconciliation.ipynb](../notebooks/09_testing_data_reconciliation.ipynb) cleanly from a fresh `g2f-maize-2026` kernel with zero errors and zero stderr warnings.
+- Archived full data-derived reconciliation tables and two local figures under `docs/TESTING_DATA_RECONCILIATION.md` and `reports/figures/local/`, appended versioned Phase 2.10 addenda to local `docs/TESTING_DATA_EDA.md`, `docs/CONSOLIDATED_EDA.md`, and `docs/local/LEAKAGE_RISK_REGISTER.md` (preserving all prior baseline records untouched), added `docs/TESTING_DATA_RECONCILIATION.md` and `*.docx` to `.gitignore`, and stripped all outputs, execution counts, and execution metadata from [notebooks/09_testing_data_reconciliation.ipynb](../notebooks/09_testing_data_reconciliation.ipynb).
+
+### Next Step
+- Stop after Phase 2.10 reconciliation and await human review and approval before proceeding to subsequent research, data preparation, validation implementation, or modeling phases.
+
+
 
 
 

@@ -218,6 +218,23 @@ This document tracks significant technical, methodological, and architectural de
 - **Alternatives Considered:** Jumping directly from EDA into production feature engineering or freezing ad-hoc validation splits prior to reviewing published G2F competition methodology and pretrained-model contamination constraints — rejected to preserve research rigor and leakage discipline.
 - **Validation Evidence:** Fresh-kernel execution of [notebooks/08_consolidated_eda.ipynb](../notebooks/08_consolidated_eda.ipynb), local report `docs/CONSOLIDATED_EDA.md`, and local Gitignored inventories/registers under `docs/local/`.
 
+---
+
+## DEC-015 — Official December 2026 Testing Update Reconciliation, Versioned Audit Preservation & Submission Integrity Guardrails
+
+- **Date:** 2026-12-19
+- **Status:** Accepted *(governs official updated testing dataset reconciliation and downstream pipeline/submission integrity)*
+- **Context:** On December 15, 2026, competition organizers released an updated testing archive and updated competition README announcing environment removals, unscored-row filtering in the submission template, collaborator metadata revisions, additional soil records, EvalAI submission rules (five-submission cap; leaderboard displays the most recent submission rather than necessarily the best), and the within-environment Pearson correlation (`Mean_r`) non-constant prediction requirement. Read-only reconciliation in Phase 2.10 verified both original (`v1`) and updated (`v2`) datasets side-by-side and identified an auxiliary-file discrepancy (a removed environment remains present in the updated soil CSV) as well as newly added post-season narrative comments and external weather URLs in testing metadata.
+- **Decision:**
+  1. **Preserve Versioned Audit Provenance:** Retain all Phase 2.8–2.9 (`v1`) findings intact as historical version-specific records and document all December 2026 (`v2`) deltas strictly as dated addenda (`docs/TESTING_DATA_RECONCILIATION.md` and versioned addenda in local reports). Prior to Phase 4 data preparation, extract the official `v2` archive into a clearly versioned raw testing subdirectory rather than silently overwriting the `v1` folder.
+  2. **Template-Anchored Left Joins & Leftover-Environment Filtering:** Anchor all future testing joins strictly on the official updated (`v2`) `1_Submission_Template_2026.csv` `(Env, Hybrid)` keys via left joins, automatically excluding any leftover non-template rows in auxiliary tables (such as the unremoved environment row in `3_Testing_Soil_Data_2026.csv`) and preserving mandatory missing-modality handling (`DEC-014`).
+  3. **Preserve Existing Leakage & External-Data Exclusions:** Maintain all prior harvest-date weather (`DEC-013`), radiation-cutoff, late soil lab-receipt, and unresolved EC simulation guardrails (`DEC-012`), and explicitly prohibit using newly added collaborator post-season comments or fetching external 2026 weather data from URLs cited in metadata comments.
+  4. **Even-Year Validation Refinement & Automated Submission Gating:** Retain rolling even-year holdouts (`2020`, `2022`, `2024`) as the provisional unseen-hybrid validation baseline while tracking both full unweighted `Mean_r` and large-trial sensitivity diagnostics (reflecting elimination of tiny check-only environments in the updated test set). Gate every EvalAI submission behind automated verification asserting exact `v2` template row count, exact `(Env, Hybrid)` key and row-order alignment, zero missing/non-finite predictions, strictly positive within-environment prediction variance in every test environment, and strict local CV gating respecting the five-submission cap and most-recent leaderboard display rule.
+- **Rationale:** Prevents silent version drift between `v1` and `v2` raw files, prevents auxiliary-table environment mismatches from corrupting test summaries or joins, enforces competition external-data compliance, and eliminates catastrophic submission rejections or last-submission leaderboard regressions.
+- **Alternatives Considered:** Overwriting the original `v1` testing folder in place or silently editing historical Phase 2.8–2.9 numbers — rejected to preserve reproducible audit provenance; dropping incomplete-modality testing environments — rejected because EvalAI requires predictions for every template row.
+- **Validation Evidence:** Fresh-kernel execution of [notebooks/09_testing_data_reconciliation.ipynb](../notebooks/09_testing_data_reconciliation.ipynb), local report `docs/TESTING_DATA_RECONCILIATION.md`, and updated local `docs/local/LEAKAGE_RISK_REGISTER.md` (`LR-13`–`LR-15`).
+
+
 
 
 

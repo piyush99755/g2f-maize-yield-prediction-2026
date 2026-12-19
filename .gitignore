@@ -167,6 +167,8 @@ docs/GENOTYPE_DATA_EDA.md
 docs/ENVIRONMENTAL_COVARIATES_EDA.md
 docs/TESTING_DATA_EDA.md
 docs/CONSOLIDATED_EDA.md
+docs/TESTING_DATA_RECONCILIATION.md
 docs/local/
 reports/figures/local/
+*.docx
 
