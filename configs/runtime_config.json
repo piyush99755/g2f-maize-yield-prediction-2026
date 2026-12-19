@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0",
+  "execution_mode": "resource_constrained_cpu",
+  "compute": {
+    "device": "cpu",
+    "use_existing_dependencies_only": true,
+    "allow_new_package_installs": false,
+    "allow_pretrained_downloads": false,
+    "allow_dense_plot_or_pair_covariance": false,
+    "chunk_size_rows": 10000,
+    "compact_dtypes": {
+      "snp_dosage": "float32",
+      "snp_coded_int": "int8",
+      "numeric_features": "float32",
+      "solver_accumulators": "float64"
+    }
+  },
+  "storage": {
+    "use_persistent_cache": false,
+    "external_storage_root": null,
+    "local_cache_subdir": "data/processed/cache",
+    "allow_raw_duplication": false,
+    "allow_400k_vcf_extraction": false,
+    "save_essential_outputs_only": true
+  },
+  "resource_guards": {
+    "hard_stop_free_disk_mb": 512,
+    "min_free_disk_margin_mb": 512,
+    "min_free_ram_margin_mb": 512,
+    "abort_on_insufficient_resources": true
+  }
+}

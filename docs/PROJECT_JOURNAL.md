@@ -467,6 +467,26 @@ This journal records chronological development milestones, technical concepts, i
 ### Next Step
 - **Phase 3 (Scientific Research and Model Selection) is complete.** Stop and await human review and approval before beginning Phase 4 implementation.
 
+---
+
+## 2026-12-19 — Temporary Resource-Constrained Execution Mode (Pre-Phase 4 Operational Policy)
+
+> **Policy Reference (`DEC-017`):** Phase 3 is approved subject to human-reviewed scientific corrections. Because a new external HDD has been ordered but has not yet arrived, the earlier `20 GB` free-disk recommendation is downgraded from an absolute blocker to an optional precondition for heavier downstream experiments, allowing safe lightweight Phase 4.1 development on existing hardware and installed dependencies.
+
+### Operational Guardrails Implemented
+- **Versioned Runtime Configuration ([configs/runtime_config.json](../configs/runtime_config.json)):** Declares `execution_mode = "resource_constrained_cpu"` with `device = "cpu"`, `use_existing_dependencies_only = true`, `allow_new_package_installs = false`, `allow_pretrained_downloads = false`, `allow_dense_plot_or_pair_covariance = false`, `use_persistent_cache = false`, `external_storage_root = null`, `allow_raw_duplication = false`, `allow_400k_vcf_extraction = false`, compact dtypes (`int8`/`float32` inputs, `float64` compact solver accumulators), chunked processing (`10,000`-row blocks), and explicit disk/RAM stability floors (`512 MB` hard disk stop and `512 MB` disk/RAM safety margins).
+- **Pre-Flight Resource Guard & Storage Resolver ([src/data/runtime_guard.py](../src/data/runtime_guard.py)):**
+  - Measures live free disk space, available system RAM (via stdlib OS APIs, zero extra dependencies), and optional GPU VRAM prior to every computational task.
+  - Compares estimated peak RAM and disk requirements against live availability + stability margins and aborts safely (`ResourceConstraintError`) if resources are insufficient or Windows stability could be threatened.
+  - Exposes `resolve_cache_dir()` so persistent caching and external HDD storage can be enabled later solely via `configs/runtime_config.json` without rewriting core pipeline code.
+- **Unit Verification ([tests/test_runtime_guard.py](../tests/test_runtime_guard.py)):** Verifies default resource-constrained flags, zero-code-change external HDD cache switching, hard-stop budget enforcement on low disk/RAM, and live resource measurement.
+- **Standing Non-Destructive & Scientific Guardrails Preserved:** Never delete existing datasets, virtual environments, project files, or research artifacts; save only essential source code, tests, compact evaluation results, and documentation; preserve all leakage-prevention (`LR-01`–`LR-15`) and Git safety (`DEC-007`) rules unchanged.
+
+### Immediate Scope & Next Step
+- Target before external HDD arrival: lightweight data preparation, evaluation infrastructure, and (if live resources permit) the first genomic Ridge / RR-BLUP baseline.
+- **No model training has started.** Stop here and await the explicit Phase 4.1 implementation prompt.
+
+
 
 
 

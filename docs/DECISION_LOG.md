@@ -256,6 +256,23 @@ This document tracks significant technical, methodological, and architectural de
 - **Alternatives Considered:** One-stage plot-level dense mixed models (OOM on `16 GB` RAM); Stage-1 BLUP targets (double-shrinkage bias); standalone deep learning or DNA language models (high overfitting/hardware/compatibility risk); raw `Hybrid`-ID GBDTs (fail on unseen hybrids).
 - **Validation Evidence:** Local Gitignored Phase 3 deliverables under `docs/local/` (`PHASE_03_SCIENTIFIC_RESEARCH.md`, `RESEARCH_PAPER_REGISTER.md`, `MODEL_SELECTION_MATRIX.md`, `PROPOSED_IMPLEMENTATION_ROADMAP.md`).
 
+---
+
+## DEC-017 — Temporary Resource-Constrained Execution Mode & Config-Driven External Storage Readiness
+
+- **Date:** 2026-12-19
+- **Status:** Accepted *(temporary active execution policy until external HDD arrives; supersedes the earlier `20 GB` free-disk pre-blocker for lightweight CPU tasks)*
+- **Context:** Phase 3 is approved, and an external HDD has been ordered to relieve local `C:` disk pressure, but has not yet arrived. Lightweight Phase 4.1–4.2 tasks (data preparation, validation harness, and initial `2k` genomic Ridge/RR-BLUP baseline) require only existing installed packages and modest in-memory footprints, so halting all progress until `20 GB` is free is unnecessary provided strict automated resource guards protect Windows system stability.
+- **Decision:**
+  1. **Activate Config-Driven Resource-Constrained CPU Mode:** Govern execution through [configs/runtime_config.json](../configs/runtime_config.json) (`execution_mode = "resource_constrained_cpu"`) and [src/data/runtime_guard.py](../src/data/runtime_guard.py): measure live disk, RAM, and GPU memory before each computational task; estimate peak RAM and disk needs beforehand; and abort automatically if safety margins would be breached.
+  2. **Zero New Dependencies, Zero Persistent Caches & Compact In-Memory Processing:** Use only existing installed dependencies (`numpy`, `scipy`, `pandas`, `scikit-learn`, `pytest`), read raw datasets directly without duplicating them, use compact dtypes (`int8`/`float32` where scientifically appropriate), process via in-memory/chunked transformations, disable persistent intermediate caches, and save only essential source code, tests, compact evaluation results, and documentation.
+  3. **Preserve Hard Prohibitions & Non-Destructive Discipline:** Continue prohibiting `400k` VCF extraction, dense plot-level or `(Env, Hybrid)`-level covariance matrices, pretrained model downloads, new package installations, and deletion of any existing datasets, virtual environments, project files, or research artifacts. Keep all leakage-prevention (`LR-01`–`LR-15`) and Git safety (`DEC-007`) requirements unchanged.
+  4. **Seamless External Storage Upgrade Path:** Route all optional cache paths exclusively through `resolve_cache_dir()` backed by `configs/runtime_config.json` so enabling persistent caching and external HDD storage later requires only a configuration edit with zero core pipeline rewrites.
+- **Rationale:** Unblocks safe, disciplined progress on evaluation infrastructure, data preparation, and the initial genomic Ridge/RR-BLUP baseline while protecting system stability and keeping future storage scaling clean.
+- **Alternatives Considered:** Blocking all implementation until external HDD arrival (unnecessary delay for lightweight CPU baselines); deleting existing artifacts or duplicating raw files into cached formats on a constrained drive (rejected as unsafe and wasteful).
+- **Validation Evidence:** Unit tests in [tests/test_runtime_guard.py](../tests/test_runtime_guard.py) and live pre-flight resource audit recorded in [docs/PROJECT_JOURNAL.md](../docs/PROJECT_JOURNAL.md).
+
+
 
 
 
