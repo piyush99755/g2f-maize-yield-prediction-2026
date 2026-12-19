@@ -272,6 +272,23 @@ This document tracks significant technical, methodological, and architectural de
 - **Alternatives Considered:** Blocking all implementation until external HDD arrival (unnecessary delay for lightweight CPU baselines); deleting existing artifacts or duplicating raw files into cached formats on a constrained drive (rejected as unsafe and wasteful).
 - **Validation Evidence:** Unit tests in [tests/test_runtime_guard.py](../tests/test_runtime_guard.py) and live pre-flight resource audit recorded in [docs/PROJECT_JOURNAL.md](../docs/PROJECT_JOURNAL.md).
 
+---
+
+## DEC-018 — Phase 4.1 Executable Data Ingestion Contracts, Upgraded Safety Reserves & Non-Bypassable Real-Data Deferral
+
+- **Date:** 2026-12-19
+- **Status:** Accepted *(governs all Phase 4+ dataset loading, schema validation, genotype int8 encoding, and pre-flight resource gating)*
+- **Context:** Phase 4.1 translated Phase 2 EDA findings into reusable, deterministic ingestion and integrity modules (`src/data/paths.py`, `src/data/schemas.py`, `src/data/loaders.py`, `src/data/integrity.py`, `src/data/smoke_validate.py`) under upgraded temporary safety reserves (`>= 1.5 GiB` internal system-drive free disk and `>= 1.0 GiB` available RAM). Live pre-flight measurement showed internal system-drive free space slightly below `1.5 GiB`, triggering the resource guard before real-data smoke validation.
+- **Decision:**
+  1. **Enforce Upgraded Reserves Without Bypass:** Maintain `1.5 GiB` (`1,536 MiB`) internal system-drive disk reserve (checked even when external storage is configured later), `1.0 GiB` (`1,024 MiB`) available RAM reserve, and conservative numerical thread limits (`max_num_threads = 4`) in [configs/runtime_config.json](../configs/runtime_config.json) and [src/data/runtime_guard.py](../src/data/runtime_guard.py). Never bypass resource guards; defer real-data execution whenever live reserves are breached.
+  2. **Declarative Schema & Lossless Raw Preservation Contracts:** Enforce explicit column contracts, strict malformed-numeric errors, preservation of meaningful literal categorical strings (`"None"`/`"none"`), preservation of censored below-detection-limit soil strings (`"< 0.01"`), compact streaming `int8` TASSEL 2k SNP encoding (`{0, 1, 2}` with `-1` explicit missing sentinel and round-trip verification), and zero silent imputation/filtering/aggregation during ingestion.
+  3. **Externalized Local Real-Data Expectations (`DEC-007`):** Keep competition-derived `v2` template counts and excluded environment identifiers strictly in local Gitignored `docs/local/v2_template_expectations.json`, keeping tracked source code, tests, and documentation free of competition records and personal paths.
+  4. **Adopt Phase 3 Scientific Review Clarifications:** Record and enforce all seven human-reviewed scientific caveats in the local implementation roadmap (comparative evaluation of BLUE/BLUP/means, leakage vigilance in within-env adjustments, APSIM temporal eligibility prior to CV ablation, distinction between model publication dates and the February 1, 2026 external-data cutoff, location + scale restoration for z-scored yields, provisional resource estimates until measured, and empirical proof for ensembles).
+- **Rationale:** Establishes reproducible, leak-free ingestion contracts validated by synthetic unit tests while protecting Windows system stability and maintaining strict data-sharing compliance.
+- **Alternatives Considered:** Lowering the `1.5 GiB` internal disk reserve to force real-data smoke execution immediately — rejected because Phase 4.1 explicitly prohibits bypassing resource guards; hardcoding competition counts/environment IDs inside tracked Python validators — rejected under `DEC-007`.
+- **Validation Evidence:** `13` passing synthetic unit tests (`pytest -v`) across [tests/test_data_ingestion_and_integrity.py](../tests/test_data_ingestion_and_integrity.py), [tests/test_runtime_guard.py](../tests/test_runtime_guard.py), and [tests/test_testing_config.py](../tests/test_testing_config.py); live guard deferral logged in local `docs/local/PHASE_04_01_DATA_INGESTION.md`.
+
+
 
 
 

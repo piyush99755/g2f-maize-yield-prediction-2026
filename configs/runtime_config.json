@@ -1,17 +1,19 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "execution_mode": "resource_constrained_cpu",
   "compute": {
     "device": "cpu",
+    "max_num_threads": 4,
     "use_existing_dependencies_only": true,
     "allow_new_package_installs": false,
     "allow_pretrained_downloads": false,
     "allow_dense_plot_or_pair_covariance": false,
     "chunk_size_rows": 10000,
     "compact_dtypes": {
-      "snp_dosage": "float32",
-      "snp_coded_int": "int8",
+      "snp_dosage": "int8",
+      "snp_float": "float32",
       "numeric_features": "float32",
+      "high_precision_measurements": "float64",
       "solver_accumulators": "float64"
     }
   },
@@ -24,9 +26,10 @@
     "save_essential_outputs_only": true
   },
   "resource_guards": {
-    "hard_stop_free_disk_mb": 512,
-    "min_free_disk_margin_mb": 512,
-    "min_free_ram_margin_mb": 512,
+    "hard_stop_free_disk_mb": 1536,
+    "min_free_disk_margin_mb": 1536,
+    "min_free_ram_margin_mb": 1024,
+    "always_check_internal_system_drive": true,
     "abort_on_insufficient_resources": true
   }
 }

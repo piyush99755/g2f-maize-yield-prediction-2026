@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0",
+  "active_version": "train_2014_2025",
+  "policies": {
+    "raw_files_read_only": true,
+    "allow_400k_vcf_extraction": false,
+    "allow_raw_duplication": false,
+    "reject_ambiguous_matches": true
+  },
+  "versions": {
+    "train_2014_2025": {
+      "status": "active_official",
+      "directory": "data/raw/training/Training_Data-20261123T123657Z-1-001/Training_Data",
+      "files": {
+        "trait": "1_Training_Trait_Data_2014_2025.csv",
+        "metadata": "2_Training_Meta_Data_2014_2025.csv",
+        "soil": "3_Training_Soil_Data_2015_2025.csv",
+        "weather_full_year": "4_Training_Weather_Data_2014_2025_full_year.csv",
+        "weather_seasons_only": "4_Training_Weather_Data_2014_2025_seasons_only.csv",
+        "genotype_2k_numeric": "5_Genotype_Data_All_2014_2027_hybrids_2kSites_numeric.txt",
+        "genotype_2k_vcf": "5_Genotype_Data_All_2014_2027_hybrids_2kSites.vcf",
+        "ec": "6_Training_EC_Data_2014_2025.csv"
+      },
+      "deferred_files": {
+        "genotype_400k_vcf_gz": "5_Genotype_Data_All_2014_2027_hybrids_400kSites.vcf.gz"
+      }
+    }
+  }
+}

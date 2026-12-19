@@ -486,6 +486,32 @@ This journal records chronological development milestones, technical concepts, i
 - Target before external HDD arrival: lightweight data preparation, evaluation infrastructure, and (if live resources permit) the first genomic Ridge / RR-BLUP baseline.
 - **No model training has started.** Stop here and await the explicit Phase 4.1 implementation prompt.
 
+---
+
+## 2026-12-19 — Phase 4.1: Data Ingestion & Integrity Contracts (Engineering & Verification Log)
+
+> **Data-Sharing Guardrail (`DEC-007`):** Real-data validation expectations (`docs/local/v2_template_expectations.json`), live hardware measurements, and Phase 4.1 real-data deferral details are stored strictly locally under `docs/local/PHASE_04_01_DATA_INGESTION.md` (excluded via `.gitignore`). Zero dataset-derived counts, environment/hybrid identifiers, or personal paths exist in tracked source code, tests, or documentation.
+
+### Context & Objective
+- Resumed from commit `3173f182b12d60bc296015a6da0211495f875dae` (active testing dataset `v2_20261214`) to convert prior EDA findings into executable, deterministic, memory-efficient data ingestion and integrity contracts under `src/data/` without modifying raw data, installing packages, creating persistent caches, or starting feature engineering/model training.
+
+### Implementation Summary
+- **Upgraded Resource Safety Reserves ([configs/runtime_config.json](../configs/runtime_config.json), [src/data/runtime_guard.py](../src/data/runtime_guard.py)):** Raised the internal disk safety reserve to `1.5 GiB` (`1,536 MiB`), raised the available RAM safety reserve to `1.0 GiB` (`1,024 MiB`), added mandatory internal system-drive verification even when external storage is configured later, added conservative numerical thread limiting (`max_num_threads = 4`), and implemented 64-bit Windows process RSS / peak working set measurement (`measure_process_memory_mb`).
+- **Deterministic Path Configuration ([configs/training_dataset_config.json](../configs/training_dataset_config.json), [src/data/paths.py](../src/data/paths.py)):** Reused the versioned testing configuration (`v2_20261214`, no silent fallback to `v1`), added deterministic training path resolution with missing-file and ambiguous-match (`AmbiguousDatasetPathError`) validation, preserved raw files read-only, kept `400k` VCF deferred, and supported future `external_data_root` overrides.
+- **Explicit Schema Contracts ([src/data/schemas.py](../src/data/schemas.py)):** Defined declarative `DatasetSchema` contracts for trait, training/testing metadata, training/testing soil, full-year/seasons-only weather, numeric `2k` genotype, training/testing EC, and official `v2` submission template — explicitly preserving meaningful literal categorical strings (`"None"`/`"none"`), censored soil detection-limit strings (`"< 0.01"`), high-precision measurement dtypes (`float64` for yields/coordinates/measurements), and marking ingested tables `approved_for_modeling = False` by default.
+- **Reusable Loaders ([src/data/loaders.py](../src/data/loaders.py)):** Implemented strict, deterministic, zero-imputation/zero-filtering loaders for every supported dataset, raising `SchemaDriftError` on missing/unexpected columns, `MalformedNumericValueError` on unexpected non-numeric tokens, and `InvalidGenotypeTokenError` on bad TASSEL `<Numeric>`/`<Marker>` headers or invalid SNP dosages. Implemented streaming compact `int8` genotype loading (`0` for `0.0`, `1` for `0.5`, `2` for `1.0`, `-1` explicit missing sentinel) with chunked exact round-trip verification (`verify_genotype_roundtrip`).
+- **Integrity & Cross-Key Validation ([src/data/integrity.py](../src/data/integrity.py), [src/data/smoke_validate.py](../src/data/smoke_validate.py)):** Implemented dataset-level uniqueness/nullability/finiteness validators, lightweight key-set cross-dataset coverage checks (zero merged tables, zero daily-weather-to-plot joins, non-fatal missing-modality warnings), `filter_auxiliary_to_active_envs`, externalized `v2` submission template validation via local Gitignored expectations, and a sequential resource-guarded smoke validation runner.
+- **Phase 3 Scientific Clarifications Recorded:** Updated local `docs/local/PROPOSED_IMPLEMENTATION_ROADMAP.md` with all seven human-reviewed scientific clarifications (comparative evaluation of BLUEs/BLUPs/means, non-automatic leakage immunity of within-env adjustments, APSIM temporal eligibility preceding CV ablation, distinction between model publication dates and the February 1, 2026 external-data cutoff, location + scale restoration for standardized yield, provisional nature of unmeasured resource estimates, and experimental verification of ensemble superiority).
+
+### Errors, Debugging & Resolutions
+- **64-bit Windows `psapi.GetProcessMemoryInfo` handle truncation:** Initial live smoke check returned `null` for `process_rss_mb` because default `ctypes` `c_int` return type truncated the pseudo-handle from `GetCurrentProcess()`. Fixed by explicitly setting `restype = ctypes.c_void_p` and typed `argtypes`, restoring accurate live RSS and peak working set reporting.
+- **Synthetic test fixture naming:** Strict numeric validation immediately caught synthetic non-numeric year tokens derived from placeholder names without `_<Year>` suffixes; updated synthetic fixture labels to valid `<Loc>_2026` strings. All **13 synthetic unit tests pass (`1.90s`)**.
+- **Real-Data Smoke Validation Properly Deferred by Resource Guard (`DEC-018`):** Live pre-flight check measured internal `C:` free disk just below the mandatory `1.5 GiB` (`1,536 MiB`) safety reserve (while available RAM exceeded the `1.0 GiB` reserve). Per Phase 4.1 resource-safety rules, the guard was NOT bypassed; real-data smoke validation was cleanly deferred and documented as an active hardware blocker until internal disk free space exceeds `1.5 GiB`.
+
+### Next Step
+- **Phase 4.1 is complete (source code, contracts, and synthetic tests verified; real-data smoke validation cleanly deferred pending `>= 1.5 GiB` internal disk free space).** Stop and await human review before Phase 4.2.
+
+
 
 
 
