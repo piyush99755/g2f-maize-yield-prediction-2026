@@ -235,6 +235,28 @@ This document tracks significant technical, methodological, and architectural de
 - **Alternatives Considered:** Overwriting the original `v1` testing folder in place or silently editing historical Phase 2.8–2.9 numbers — rejected to preserve reproducible audit provenance; allowing implicit fallback to `v1` paths — rejected due to silent evaluation-universe drift; dropping incomplete-modality testing environments — rejected because EvalAI requires predictions for every template row.
 - **Validation Evidence:** Passing unit tests in [tests/test_testing_config.py](../tests/test_testing_config.py), fresh-kernel execution of [notebooks/09_testing_data_reconciliation.ipynb](../notebooks/09_testing_data_reconciliation.ipynb), local report `docs/TESTING_DATA_RECONCILIATION.md`, and updated local `docs/local/LEAKAGE_RISK_REGISTER.md` (`LR-13`–`LR-15`).
 
+---
+
+## DEC-016 — Phase 3 Model Architecture Selection, Two-Stage BLUE Strategy, Pretrained Model Screening & Factorized Hardware Strategy
+
+- **Date:** 2026-12-19
+- **Status:** Accepted *(governs Phase 4 implementation architecture and dependency/hardware guardrails; final feature and model weights remain gated by Phase 4 CV)*
+- **Context:** Phase 3 verified official 2026 competition rules (`Mean_r` unweighted per-location Pearson correlation, February 1, 2026 external-data cutoff, open-source winner reproducibility, `Public` EvalAI visibility), synthesized peer-reviewed G2F maize prediction literature and previous competition solutions, screened candidate pretrained models/transformers, and audited live local hardware (highlighting constrained free disk space on `C:` and `16 GB` total RAM / `6 GB` GTX 1660 Ti VRAM).
+- **Decision:**
+  1. **Two-Stage Within-Environment BLUE Phenotype Preparation:** Adopt two-stage training using within-environment Stage-1 **BLUEs** (hybrids fixed within each training environment independently to prevent Stage-1 BLUP double shrinkage and cross-fold leakage) benchmarked against simple `(Env, Hybrid)` means, replicate/precision weighting, and within-environment centered/z-scored targets directly aligned with `Mean_r`.
+  2. **Progressive Multi-Paradigm Model Ladder:** Implement Phase 4 in four strictly CV-gated tiers:
+     - *Minimal Baseline:* Fold-local additive Genomic Ridge / RR-BLUP on the `2k` SNP panel.
+     - *Intermediate Genomic:* Additive (`VanRaden`) + orthogonal dominance (`Vitezica`) GBLUP + parental GCA/SCA + nonlinear genomic kernels (`Gaussian` RBF & `Arc-Cosine` level 1).
+     - *Advanced $G \times E$ Kernel Model:* Factorized multi-kernel reaction-norm GBLUP (`G_A`, `G_D`, nonlinear genomic kernels interacted via Hadamard products with modality-separated environmental kernels for cutoff-mirrored planting-relative weather, management, masked soil, and CV-ablated masked EC).
+     - *Nonlinear ML & Ensemble Stack:* `LightGBM` and `CatBoost` trained on strictly nested fold-local out-of-fold genetic predictions, parental GCA encodings, genomic SVD/heterozygosity, and agronomic stress features (routing missing soil/EC natively), blended with the kernel models via out-of-fold `Mean_r`-optimized within-environment standardized ensembling.
+  3. **Hardware-Aware Factorized Solvers & Zero `400k` Extraction:** Prohibit dense plot-level or `(Env, Hybrid)`-level $n \times n$ covariance matrices and prohibit extracting the compressed `400k` VCF. Solve multi-kernel reaction-norm models exclusively via hybrid-level/environment-level eigendecompositions, Khatri–Rao eigenvector-basis factorization with chunked streaming sufficient-statistics Cholesky or matrix-free iterative solvers (`CG`/`LSQR`), and Nyström/RFF approximations where needed. Require freeing disk space before installing any optional Phase 4 packages.
+  4. **Pretrained Model & Transformer Screening:** Reject plant DNA language models (`AgroNT`, `PlantCAD`/`PlantCAD2`), univariate time-series foundation models (`Chronos`, `TimesFM`), and post-February-1-2026 tabular foundation models (`TabICLv2`, `TabPFN v2.5+`) due to representation mismatch, competition date-cutoff risk, or local VRAM/disk infeasibility. Restrict lightweight from-scratch tabular neural networks (`TabM`/`RealMLP`) and subsampled `TabPFN v2` strictly to late-stage optional diversity experiments subject to disk cleanup and explicit CV abandonment gates.
+  5. **Preserved Leakage, Cutoff & Submission Guardrails:** Maintain all Phase 2 leakage restrictions (`LR-01`–`LR-15`), mirror exact 2026 weather/radiation cutoffs across all historical years without using harvest dates, keep unresolved APSIM EC outputs strictly gated by CV ablation, and treat the final EvalAI upload as decisive under both `/about/` and December 15 leaderboard interpretations.
+- **Rationale:** Aligns model capacity directly with the `Mean_r` within-environment ranking objective and predominantly unseen hybrid structure, reflects the strongest replicated empirical evidence from G2F competitions and quantitative genetics, remains strictly compliant with the February 1, 2026 rule and local hardware constraints, and prevents wasted effort on hype-driven incompatible foundation models.
+- **Alternatives Considered:** One-stage plot-level dense mixed models (OOM on `16 GB` RAM); Stage-1 BLUP targets (double-shrinkage bias); standalone deep learning or DNA language models (high overfitting/hardware/compatibility risk); raw `Hybrid`-ID GBDTs (fail on unseen hybrids).
+- **Validation Evidence:** Local Gitignored Phase 3 deliverables under `docs/local/` (`PHASE_03_SCIENTIFIC_RESEARCH.md`, `RESEARCH_PAPER_REGISTER.md`, `MODEL_SELECTION_MATRIX.md`, `PROPOSED_IMPLEMENTATION_ROADMAP.md`).
+
+
 
 
 

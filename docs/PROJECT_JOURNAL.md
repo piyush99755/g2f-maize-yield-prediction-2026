@@ -437,6 +437,37 @@ This journal records chronological development milestones, technical concepts, i
 ### Next Step
 - **Phase 2.10 Operational Closure is complete.** Stop and await explicit instruction before beginning Phase 3 or Phase 4.
 
+---
+
+## 2026-12-19 — Phase 3: Focused Scientific Research & Model Selection (Research Synthesis & Architecture Log)
+
+> **Data-Sharing Guardrail (`DEC-007`):** Detailed dataset-tied research syntheses, the comparative model selection matrix, the verified research paper register, and the Phase 4 implementation roadmap are stored locally under `docs/local/` (`PHASE_03_SCIENTIFIC_RESEARCH.md`, `RESEARCH_PAPER_REGISTER.md`, `MODEL_SELECTION_MATRIX.md`, `PROPOSED_IMPLEMENTATION_ROADMAP.md`, all excluded via `.gitignore`). This committed journal entry records research scope, verified peer-reviewed methodology, competition-rule findings, architectural selections, rejected alternatives, and hardware constraints without embedding competition data or data-derived statistics.
+
+### Context & Objective
+- Resumed from commit `f2fba0e` (active testing dataset `v2_20261214`) to execute strictly read-only scientific literature review, official competition-rule verification, pretrained-model eligibility screening, and hardware-aware model selection prior to Phase 4 engineering.
+- Performed zero raw data modifications, zero cleaning/imputation/feature engineering, zero model training, zero package installations, zero pretrained model downloads, and zero competition submissions.
+
+### Verified Competition Rules & Unresolved Interpretations
+- **Confirmed Directly from `maizegxeprediction.org` (`/about/`) & Official README:** Equal (unweighted) arithmetic mean of per-location Pearson correlation coefficients (`Mean_r`) determines the winner; submissions must predict grain yield (`Mg/ha` at `15.5%` moisture) using `Public` EvalAI visibility (`December 15, 2026 – January 15, 2027`, max five submissions); any modeling strategy is permitted; external data must have been publicly and freely available on or before **February 1, 2026** (excluding G2F DOI releases); winners must release reproducible open-access code and non-G2F data.
+- **Unresolved Interpretations Logged:**
+  1. **Leaderboard Display vs. Final Scoring Policy:** The official `/about/` rules state that each team's highest-scoring submission is used for final evaluation, whereas the December 15 announcement notes the EvalAI leaderboard displays the most recent submission rather than necessarily the best. Policy: gate every upload strictly by local CV and ensure the final uploaded submission is always the highest-confidence model.
+  2. **EvalAI Page Availability & Pretrained Models:** Automated fetch of the EvalAI challenge overview page returned HTTP `503` (marked temporarily inaccessible). Official rules do not explicitly name pretrained models, so any pretrained weights must conservatively satisfy the February 1, 2026 public-availability cutoff, zero contamination, and open-access reproducibility clauses.
+  3. **Dataset Redistribution:** Official pages do not grant broad raw-dataset redistribution rights (`All Rights Reserved`), reinforcing `DEC-007`.
+
+### Key Scientific Synthesis & Architectural Selections (`DEC-016`)
+- **Multi-Paradigm Evidence from Previous G2F Studies:** Reviewed verified peer-reviewed G2F and quantitative-genetics studies — including Washburn et al. (2025, *Genetics*, `10.1093/genetics/iyae195`), Lopez-Cruz et al. (2023, *Nature Communications*, `10.1038/s41467-023-42687-4`), Kick et al. (2023, *G3*, `10.1093/g3journal/jkad006`), Kick & Washburn (2023, *in silico Plants*, `10.1093/insilicoplants/diad015`), Rogers & Holland (2022, *G3*, `10.1093/g3journal/jkab440`), Jarquín et al. (2021, *Frontiers in Genetics*, `10.3389/fgene.2020.592769`; 2014, *TAG*, `10.1007/s00122-013-2243-1`), Costa-Neto et al. (2021, *Heredity*, `10.1038/s41437-020-00353-1`; *G3*, `10.1093/g3journal/jkab040`), VanRaden (2008, `10.3168/jds.2007-0980`), Vitezica et al. (2013, `10.1534/genetics.113.155176`), Technow et al. (2014, `10.1534/genetics.114.165860`), Acosta-Pech et al. (2017, `10.1007/s00122-017-2898-0`), Millet et al. (2019, `10.1038/s41588-019-0414-y`), Möhring & Piepho (2009, `10.2135/cropsci2009.02.0083`), and Damesa et al. (2017, `10.2134/agronj2016.07.0395`).
+- **Phenotype Preparation Strategy:** Selected two-stage analysis computing **within-environment Stage-1 BLUEs** (hybrids fixed, avoiding Stage-1 BLUP double shrinkage) with precision/replication weighting and within-environment centering/standardization ablations to align training loss directly with `Mean_r` while preserving realistic `Mg/ha` output scaling.
+- **Tiered Model Ladder Selected:**
+  1. *Minimal Baseline:* Fold-local additive Genomic Ridge / RR-BLUP (`2k` panel).
+  2. *Intermediate Genomic:* Additive + orthogonal dominance GBLUP (`G_A + G_D`) + parental GCA/SCA + nonlinear genomic kernels (Gaussian RBF & Arc-Cosine level 1).
+  3. *Advanced $G \times E$ & Multi-Paradigm Stack:* Factorized multi-kernel reaction-norm GBLUP using Khatri–Rao eigenvector-basis factorization (Lopez-Cruz et al., 2023) with modality-separated environmental kernels (weather, management, masked soil, ablated masked EC) paired with LightGBM and CatBoost trained on strictly nested fold-local OOF genetic features + leakage-safe agronomic stress features, combined via out-of-fold within-environment standardized ensembling.
+- **Pretrained Models Screened & Rejected Alternatives:** Rejected plant DNA language models (`AgroNT`, `PlantCAD` / `PlantCAD2`) due to raw-sequence vs. SNP-dosage mismatch, local disk/VRAM infeasibility, and post-Feb-2026 release risk on `PlantCAD2`; rejected univariate time-series foundation models (`Chronos`, `TimesFM`); rejected post-Feb-2026 `TabICLv2` and dense plot-level covariance matrices (`O(n^2)` OOM). Retained lightweight from-scratch tabular deep learning (`TabM`/`RealMLP`) and subsampled `TabPFN v2` strictly as gated optional late-stage diversity experiments with explicit CV abandonment thresholds.
+- **Critical Live Hardware Finding:** Live disk and RAM audit identified an urgent free-disk bottleneck on `C:` alongside limited free physical RAM. Documented mandatory pre-Phase-4 disk cleanup (`>= 15–20 GB` free) and strictly bounded factorized/matrix-free linear-algebra memory budgets (`< 1.5 GB` peak RAM for core models, zero `400k` VCF extraction).
+
+### Next Step
+- **Phase 3 (Scientific Research and Model Selection) is complete.** Stop and await human review and approval before beginning Phase 4 implementation.
+
+
 
 
 
