@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0",
+  "active_version": "v2_20261214",
+  "allow_fallback_to_v1": false,
+  "authoritative_prediction_universe": "submission_template",
+  "template_join_keys": ["Env", "Hybrid"],
+  "environment_key": "Env",
+  "target_column": "Yield_Mg_ha",
+  "policies": {
+    "preserve_template_row_order": true,
+    "exclude_non_template_auxiliary_rows_via_left_join": true,
+    "require_non_constant_within_env_predictions": true,
+    "raw_files_read_only": true,
+    "prohibit_silent_v1_fallback": true
+  },
+  "versions": {
+    "v2_20261214": {
+      "status": "active_official",
+      "announcement_date": "2026-12-15",
+      "archive_timestamp": "2026-12-14",
+      "directory": "data/raw/testing/Testing_Data_v2_20261214",
+      "source_archive": "data/raw/testing/Testing_Data-20261219T124528Z-1-001.zip",
+      "readme_document": "data/raw/testing/COMPETITION_DATA_README (1).docx",
+      "files": {
+        "submission_template": "1_Submission_Template_2026.csv",
+        "metadata": "2_Testing_Meta_Data_2026.csv",
+        "soil": "3_Testing_Soil_Data_2026.csv",
+        "weather_full_year": "4_Testing_Weather_Data_2026_full_year.csv",
+        "weather_seasons_only": "4_Testing_Weather_Data_2026_seasons_only.csv",
+        "ec": "6_Testing_EC_Data_2026.csv"
+      }
+    },
+    "v1_20261129_archived": {
+      "status": "archived_historical_baseline_only",
+      "directory": "data/raw/testing/Testing_Data",
+      "files": {
+        "submission_template": "1_Submission_Template_2026.csv",
+        "metadata": "2_Testing_Meta_Data_2026.csv",
+        "soil": "3_Testing_Soil_Data_2026.csv",
+        "weather_full_year": "4_Testing_Weather_Data_2026_full_year.csv",
+        "weather_seasons_only": "4_Testing_Weather_Data_2026_seasons_only.csv",
+        "ec": "6_Testing_EC_Data_2026.csv"
+      }
+    }
+  }
+}

@@ -40,7 +40,7 @@ This journal records chronological development milestones, technical concepts, i
 - **Git & Data Hygiene:** Configured `.gitignore` to exclude virtual environments, caches, raw/processed datasets, model binaries, submissions, experiment artifacts, secrets, and temporary files while preserving empty directory placeholders via `.gitkeep`.
 
 ### Errors, Debugging & Resolutions
-- **Stale Python 3.12 launcher entry:** `py -0p` listed Python 3.12 as the default launcher entry, but invoking `py -3.12 --version` failed because `C:\Users\piyus\AppData\Local\Programs\Python\Python312\python.exe` was missing on disk. Resolved by targeting the verified Python 3.11.9 installation (`py -3.11 -m venv .venv`).
+- **Stale Python 3.12 launcher entry:** `py -0p` listed Python 3.12 as the default launcher entry, but invoking `py -3.12 --version` failed because `<USER_HOME>\AppData\Local\Programs\Python\Python312\python.exe` was missing on disk. Resolved by targeting the verified Python 3.11.9 installation (`py -3.11 -m venv .venv`).
 
 ### Lessons Learned & Next Steps
 - Always verify interpreter binaries directly before building virtual environments rather than relying solely on `py -0p` registry listings.
@@ -64,7 +64,7 @@ This journal records chronological development milestones, technical concepts, i
 
 #### 2. Jupyter Execution Smoke Test (`g2f-maize-2026` Kernel)
 - Created a temporary synthetic notebook (`notebooks/_tmp_phase1_smoke_test.ipynb`) and executed all 4 cells programmatically via `nbclient` using the registered `g2f-maize-2026` kernel.
-- **Active Kernel Interpreter:** `C:\Users\piyus\Downloads\g2f-maize-yield-prediction-2026\.venv\Scripts\python.exe` (exact match with project `.venv`).
+- **Active Kernel Interpreter:** `<PROJECT_ROOT>\.venv\Scripts\python.exe` (exact match with project `.venv`).
 - **Python Version:** `3.11.9` (`MSC v.1938 64 bit (AMD64)`).
 - **Verified Imports Inside Kernel:** `numpy`, `pandas`, `scipy`, `sklearn`, `matplotlib`, `pyarrow`.
 - **Synthetic Computation:** Built a 5-element NumPy array (`[10.5, 11.2, 12.8, 9.5, 11.0]`) and Pandas DataFrame; computed verified mean `11.00`.
@@ -424,8 +424,19 @@ This journal records chronological development milestones, technical concepts, i
 - Executed all code cells in [notebooks/09_testing_data_reconciliation.ipynb](../notebooks/09_testing_data_reconciliation.ipynb) cleanly from a fresh `g2f-maize-2026` kernel with zero errors and zero stderr warnings.
 - Archived full data-derived reconciliation tables and two local figures under `docs/TESTING_DATA_RECONCILIATION.md` and `reports/figures/local/`, appended versioned Phase 2.10 addenda to local `docs/TESTING_DATA_EDA.md`, `docs/CONSOLIDATED_EDA.md`, and `docs/local/LEAKAGE_RISK_REGISTER.md` (preserving all prior baseline records untouched), added `docs/TESTING_DATA_RECONCILIATION.md` and `*.docx` to `.gitignore`, and stripped all outputs, execution counts, and execution metadata from [notebooks/09_testing_data_reconciliation.ipynb](../notebooks/09_testing_data_reconciliation.ipynb).
 
+### Operational Closure & Final Quality Review (`2026-12-19`)
+- **Validated Versioned Extraction:** Validated archive member paths (preventing path traversal and overwrites) and safely extracted the official updated testing ZIP into `data/raw/testing/Testing_Data_v2_20261214/`, verifying every extracted CSV's SHA-256 digest byte-for-byte against its ZIP member while confirming that the archived `v1` folder (`data/raw/testing/Testing_Data/`), downloaded `.zip`, and updated README remain unmodified.
+- **Explicit Versioned Testing Configuration:** Added [configs/testing_dataset_config.json](../configs/testing_dataset_config.json), [src/data/testing_config.py](../src/data/testing_config.py), and [tests/test_testing_config.py](../tests/test_testing_config.py) enforcing `v2_20261214` as the authoritative active testing release, designating its submission template as the prediction-row universe, enforcing template-anchored left joins to exclude leftover non-template auxiliary soil records without mutating raw files, and strictly prohibiting silent fallback to `v1` (verified via `pytest`).
+- **Technical Clarifications Recorded in Local Reports:**
+  - Distinguished unchanged original soil records belonging to retained active environments versus the unchanged original soil record belonging to a removed non-active environment (excluded via template-anchored left joins).
+  - Reconciled historical rolling unseen-hybrid percentages between Phase 2.9 (plot-level valid-yield denominator) and Phase 2.10 (`(Env, Hybrid)` pair-level valid-yield denominator) alongside unique-hybrid and all-trait sensitivity definitions, demonstrating replication asymmetry on seen check hybrids while preserving all prior historical statistics intact.
+  - Clarified that rolling even-year holdouts remain **promising provisional validation candidates supported by EDA** (not yet empirically validated or frozen).
+  - Clarified that identical supplied EC records on retained environments demonstrate unchanged provided values rather than independent proof of whether APSIM was rerun.
+- **Deep Committed-Content Audit & Hygiene:** Audited tracked files, notebook source, and Phase 2.10 diffs directly (beyond filename-only `.gitignore` checks), removed hardcoded data-derived constants and environment identifiers from [notebooks/09_testing_data_reconciliation.ipynb](../notebooks/09_testing_data_reconciliation.ipynb), redacted legacy personal local paths from Phase 1 journal lines, re-executed the notebook cleanly from a fresh `g2f-maize-2026` kernel with zero errors and zero stderr warnings, and stripped all outputs, execution counts, and execution metadata.
+
 ### Next Step
-- Stop after Phase 2.10 reconciliation and await human review and approval before proceeding to subsequent research, data preparation, validation implementation, or modeling phases.
+- **Phase 2.10 Operational Closure is complete.** Stop and await explicit instruction before beginning Phase 3 or Phase 4.
+
 
 
 
