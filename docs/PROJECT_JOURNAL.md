@@ -612,6 +612,33 @@ This journal records chronological development milestones, technical concepts, i
 ### Next Step
 - **Phase 4.3 is complete (synthetic- and real-data-verified; zero models trained).** Stop and await human review before environmental feature engineering, formal validation split construction, hyperparameter optimization, model training, or submission generation.
 
+---
+
+## 2026-12-21 — Phase 5: Competition Evaluation, Historical Validation & Leakage Prevention (Engineering & Verification Log)
+
+> **Data-Sharing Guardrail (`DEC-007`):** Full fold composition tables, environment-size distributions, exact hybrid/parent/profile overlap diagnostics, and the `v2` template universe audit are archived strictly locally in `docs/local/PHASE_05_01_EVALUATION_METRICS.md`, `docs/local/PHASE_05_02_HISTORICAL_VALIDATION.md`, `docs/local/PHASE_05_03_LEAKAGE_AND_REPRODUCIBILITY.md`, and `docs/local/phase_05_fold_manifest.json` (all Gitignored). Zero competition records, environment/hybrid identifiers, fold manifests, personal paths, or unapproved data-derived statistics are committed.
+
+### Context & Objective
+- Resumed from commit `f4526fe87424e626204a91b6de671ea0b13d0b7e` (`v2_20261214`, external storage active, persistent caching disabled). Temporarily deferred environmental feature engineering (Phases 4.4–4.5) to build a trustworthy, leak-free evaluation framework prior to genomic-only baselines. Zero models trained; zero official predictions generated.
+
+### Implementation Summary
+- **Phase 5.1 — Competition Metric & Strict Alignment ([src/evaluation/metrics.py](../src/evaluation/metrics.py)):**
+  - Separated explicitly verified organizer rules (unweighted average within-environment Pearson correlation `Mean_r`, non-constant within-environment prediction requirement, organizer exclusion clause) from unresolved backend behaviors (constant predictions/targets, `n < 2` environments, missing/nonfinite values, exact hidden phenotype aggregation, and leaderboard-display vs. highest-score final-selection discrepancy).
+  - Implemented `pearson_r_safe` with explicit status codes, `validate_and_align_predictions` enforcing unique `(Env, Hybrid)` keys and rejecting missing/duplicate/extra/NaN/nonfinite predictions (order-invariant), `evaluate_predictions` defaulting to `strict_flag` (setting `primary_valid=False` and `primary_mean_r=None` on any undefined environment while returning clearly labeled `defined_only` and `undefined_as_zero` diagnostics plus secondary global Pearson $r$, RMSE, MAE, mean bias, Spearman $r$, and seen/unseen summaries), and `aggregate_fold_evaluations` distinguishing equal-environment pooled `Mean_r` from fold-level averages whenever environment counts differ across folds.
+- **Phase 5.2 & 5.3 — Rolling Validation, Nested Splits & Leakage Guards ([src/evaluation/validation.py](../src/evaluation/validation.py), [src/evaluation/\_\_init\_\_.py](../src/evaluation/__init__.py), [src/evaluation/phase5_audit.py](../src/evaluation/phase5_audit.py)):**
+  - Implemented deterministic expanding-window rolling outer folds (`build_rolling_outer_folds`) with provisional internal evaluation reference `finite_observed_env_hybrid_mean_yield`, pre-registered `2024` confirmation holdout (`role = "confirmation_holdout"` decided before inspecting any model score), training-only nested inner rolling splits (`build_inner_rolling_splits`), exact case-sensitive hybrid classification (`classify_validation_hybrids` without merging reciprocal crosses or assuming parental roles), standardized prediction output interface (`format_model_predictions`), and carried-forward `Phase43AblationGuardrails`.
+  - Implemented automated leakage checks (`verify_fold_isolation`, `verify_prediction_interface_isolation`) verifying temporal isolation, disjoint `(Env, Hybrid)` keys, disjoint plot PKs, target-free `val_features_df`, retention of missing-genotype validation pairs in the evaluation universe, and inner-split isolation.
+  - Added lazy PEP 562 exports in `src/evaluation/__init__.py` so `phase5_audit.py` applies thread limits strictly before importing NumPy/Pandas/SciPy.
+
+### Bugs Fixed & Verification Results
+- **Fixes:** Replaced read-only NumPy view in-place `.sort()` in `phase5_audit.py` with direct `np.median`; converted `src/evaluation/__init__.py` to lazy exports to satisfy pre-import thread limiting (`PRE_IMPORT_THREAD_CHECK: PASSED`).
+- **Synthetic Unit Tests ([tests/test_evaluation.py](../tests/test_evaluation.py)):** Full `pytest -v` suite passed (**`38 passed in 11.78s`**), including SciPy cross-checks, all correlation edge cases, alignment rejections, Simpson-like `Mean_r` vs. global Pearson $r$ test, unequal-fold aggregation warning, temporal/plot/feature/interface leakage checks, reciprocal-cross separation, missing-genotype retention, and nested split isolation.
+- **Real-Data Fold Audit (`phase5_audit.py`):** Passed all `6/6` isolation assertions on all three outer folds, verified fold-local `GenomicPreprocessor` refits independently per fold (zero reuse of the Phase 4.3 dev-reference artifact), and verified the active `v2` submission template universe without `v1` fallback.
+
+### Next Step
+- **Phase 5 is complete (zero models trained; zero official predictions generated).** Stop and await human review before beginning Ridge Regression, RR-BLUP, GBLUP, environmental feature engineering, hyperparameter optimization, or competition submission.
+
+
 
 
 
