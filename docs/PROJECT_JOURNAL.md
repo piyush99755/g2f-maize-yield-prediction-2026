@@ -579,6 +579,40 @@ This journal records chronological development milestones, technical concepts, i
 ### Next Step
 - **Phase 4.2A is complete and accepted.** Stop and await human review before Phase 4.3, SNP imputation, GRM construction, environmental feature engineering, validation split construction, or model training.
 
+---
+
+## 2026-12-21 — Phase 4.3: Genotype Preparation & Genomic Relationship Kernels (Engineering & Verification Log)
+
+> **Data-Sharing Guardrail (`DEC-007`):** Full genotype QC distributions, case-variant hybrid lists, chromosome/marker counts, parent-overlap diagnostics, GRM benchmarks, and the extreme BLUE adjustment follow-up are archived strictly locally in `docs/local/PHASE_04_03_GENOTYPE_PREPARATION.md` and `docs/local/phase_04_03_genotype_audit_result.json` (both excluded via `.gitignore`). Zero competition records, environment/hybrid identifiers, marker arrays, kernels, personal paths, or unapproved data-derived statistics are committed.
+
+### Context & Objective
+- Resumed from commit `cddeff336a4bdbe6efb91fedd5d3f6ef004c9aa9` using the configured external storage and unchanged resource guards (`DEC-017`, `DEC-018`, `DEC-020`) to implement leakage-safe genomic preprocessing, marker QC, VanRaden additive GRM, Vitezica orthogonal dominance GRM, and parent-aware feasibility utilities — plus the Phase 4.2 extreme BLUE-adjustment scientific follow-up — without training models, estimating variance components, or freezing final validation splits.
+
+### Implementation Summary
+- **VCF Fixed-Metadata & Identity Contracts ([src/data/genotypes.py](../src/data/genotypes.py)):**
+  - Added streaming fixed-column VCF metadata parser (`parse_vcf_2k_marker_metadata`) reading only `CHROM`, `POS`, `ID`, `REF`, `ALT`, and sample IDs (never parsing full genotype strings).
+  - Enforced unique IDs, compact `int8` dosage tokens (`0, 1, 2`, missing `-1`), exact numeric-to-VCF marker/sample alignment, and exact case-sensitive hybrid matching (never normalizing names or merging reciprocal crosses).
+- **Marker QC & Duplicate Profiling:**
+  - Implemented fold-local marker/hybrid QC (`compute_marker_qc`) strictly separating conventional biallelic MAF from collapsed non-major-allele frequency at confirmed multiallelic sites, detecting monomorphic/all-missing markers, and auditing collision-verified duplicate raw `int8` marker/hybrid profiles (missing sentinel preserved). No HWE filtering and no automatic removal of high-missingness hybrids.
+- **Inductive Fit/Transform Architecture (`GenomicPreprocessor`):**
+  - Deduplicates training hybrid identifiers before estimating allele frequencies so replicated phenotypes never overweight genetic frequency estimation.
+  - Freezes retained marker indices/order, training allele frequencies $p_j$, fractional float imputation dosages $2p_j$ (preserving observed dosages and never rounding back to `int8`), additive centering/scaling parameters, and GRM denominators ($c_A$, $c_D$) inside an immutable read-only state applied identically to validation/testing hybrids.
+- **Additive & Dominance Relationship Kernels:**
+  - Implemented memory-budgeted block Gram computation (`_block_gram_matrix`) for VanRaden (2008) Method 1 additive GRMs, rectangular cross-kernels, and diagonal-only vectors without independently recentering prediction genotypes or constructing plot-level/pair-level dense covariance matrices.
+  - Implemented Vitezica, Varona & Legarra (2013) orthogonal frequency-adjusted dominance encoding (excluding confirmed multiallelic markers by default) distinctly separated from simple heterozygosity indicators, assigning exact HWE expected dominance values for missing SNPs rather than inferring heterozygosity from mean-imputed additive dosages.
+- **Parent-Aware Feasibility & Real-Data Audit Runner ([src/data/genotype_audit.py](../src/data/genotype_audit.py)):**
+  - Added read-only parent/reciprocal-cross audit (`audit_parent_aware_feasibility`) without assuming maternal/paternal roles or fitting target-derived parent effects outside future training folds.
+  - Added sequential, pre-import-thread-limited real-data runner benchmarking progressive kernel sizes against resource guards and investigating extreme `|BLUE - simple_mean|` pairs without removing, clipping, or relabeling any phenotype.
+
+### Verification, Bugs Fixed & Scientific Follow-Up
+- **Import Fix:** Corrected `MISSING_GENOTYPE_SENTINEL` import source from `src.data.schemas` to `src.data.loaders`.
+- **Synthetic Unit Tests ([tests/test_genotypes.py](../tests/test_genotypes.py)):** Full `pytest -v` suite passed (**`34 passed in 3.92s`**), covering dosage validation, VCF metadata parsing, biallelic vs. multiallelic frequencies, duplicate profiling, fractional imputation, deduplication, held-out perturbation leakage isolation, marker reordering, hand-calculated VanRaden GRM/cross-kernel/diagonal consistency, Vitezica vs. `simple_het` dominance and missing-SNP handling, resource-guard rejection, parent feasibility, no caller mutation, and updated `phenotype_audit` RAM estimate verification (`550.0 MiB`).
+- **Real-Data Acceptance & Extreme BLUE Insight:** Phase 4.3 real-data diagnostics and progressive GRM benchmarks PASSED on external storage with zero persisted matrices and `400k` VCF kept compressed/unextracted. Follow-up on the largest absolute BLUE-minus-mean adjustments revealed that large shifts concentrate overwhelmingly in single- and two-replicate hybrids and uncovered a major multi-experiment yield-level offset connected by shared checks (archived locally for Phase 4 investigation without altering raw phenotypes).
+
+### Next Step
+- **Phase 4.3 is complete (synthetic- and real-data-verified; zero models trained).** Stop and await human review before environmental feature engineering, formal validation split construction, hyperparameter optimization, model training, or submission generation.
+
+
 
 
 
