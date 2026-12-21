@@ -434,3 +434,50 @@ def test_missing_and_ambiguous_dataset_paths(tmp_path: Path) -> None:
     )
     with pytest.raises(FileNotFoundError, match="directory missing"):
         resolve_training_paths(project_root=tmp_path, require_exists=True, config_path=cfg_path)
+
+
+def test_genotype_source_token_verification_and_sha256_integrity(tmp_path: Path) -> None:
+    from src.data.loaders import verify_genotype_against_source_file
+    from src.data.smoke_validate import compute_file_sha256, verify_raw_file_checksums
+
+    geno_path = _make_valid_genotype_txt(tmp_path / "geno_src.txt")
+    geno = load_genotype_2k_numeric(geno_path, verify_roundtrip=True)
+
+    # Independent second-pass verification against raw source tokens passes
+    src_report = verify_genotype_against_source_file(geno_path, geno)
+    assert src_report["source_verified"] is True
+    assert src_report["checked_rows"] == 2
+    assert src_report["checked_valid_cells"] == 7
+    assert src_report["checked_missing_cells"] == 1
+
+    # Corrupting an encoded cell is caught immediately by source-token verification
+    geno.dosages_int8[0, 1] = np.int8(2)  # raw source token was 0.5 (int8=1)
+    with pytest.raises(InvalidGenotypeTokenError, match="reconstructed"):
+        verify_genotype_against_source_file(geno_path, geno)
+
+    # Byte-level SHA-256 verification distinguishes file existence from verified/mismatch/unrecorded
+    good_file = tmp_path / "good.csv"
+    good_file.write_text("Env\nE1\n", encoding="utf-8")
+    good_sha = compute_file_sha256(good_file)
+
+    other_file = tmp_path / "unrecorded.csv"
+    other_file.write_text("Env\nE2\n", encoding="utf-8")
+    missing_file = tmp_path / "missing.csv"
+
+    chk = verify_raw_file_checksums(
+        {
+            "good": good_file,
+            "bad_digest": good_file,
+            "unrecorded": other_file,
+            "missing": missing_file,
+        },
+        recorded_digests={
+            "good": good_sha,
+            "bad_digest": "0" * 64,
+        },
+    )
+    assert chk["good"]["file_exists"] is True and chk["good"]["byte_integrity_status"] == "verified"
+    assert chk["bad_digest"]["file_exists"] is True and chk["bad_digest"]["byte_integrity_status"] == "mismatch"
+    assert chk["unrecorded"]["file_exists"] is True and chk["unrecorded"]["byte_integrity_status"] == "no_reference_digest"
+    assert chk["missing"]["file_exists"] is False and chk["missing"]["byte_integrity_status"] == "missing_file"
+

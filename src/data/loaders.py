@@ -372,6 +372,97 @@ def verify_genotype_roundtrip(
         raise ValueError("Non-missing dosage values failed exact round-trip equivalence.")
 
 
+def verify_genotype_against_source_file(
+    path: Path,
+    geno_data: Genotype2kData,
+) -> dict[str, Any]:
+    """Independently stream-verify loaded int8 genotype matrix against original source tokens.
+
+    Confirms exact alignment of TASSEL headers, hybrid IDs, marker IDs, missing tokens,
+    and exact float reconstruction (0.5 * int8 == float(raw_token)) for every cell without
+    allocating a second full matrix in memory.
+    """
+    if not path.is_file():
+        raise FileNotFoundError(f"Genotype source file not found: {path}")
+
+    missing_set = set(GENOTYPE_2K_SCHEMA.missing_value_tokens)
+    checked_rows = 0
+    checked_valid_cells = 0
+    checked_missing_cells = 0
+
+    with path.open("r", encoding="utf-8", newline="") as fh:
+        line1 = fh.readline().strip()
+        if line1 != geno_data.tassel_header_line1:
+            raise InvalidGenotypeTokenError(
+                f"Header line-1 mismatch: file={line1!r} vs loaded={geno_data.tassel_header_line1!r}"
+            )
+        line2_tokens = fh.readline().rstrip("\r\n").split("\t")
+        if not line2_tokens or line2_tokens[0] != geno_data.marker_header_token:
+            raise InvalidGenotypeTokenError("TASSEL marker header token mismatch against source file.")
+        file_markers = line2_tokens[1:]
+        if len(file_markers) != len(geno_data.marker_ids) or any(
+            m != str(lm) for m, lm in zip(file_markers, geno_data.marker_ids)
+        ):
+            raise InvalidGenotypeTokenError("Marker identifier sequence mismatch against source file.")
+
+        n_markers = len(file_markers)
+        for line_no, raw_line in enumerate(fh, start=3):
+            stripped = raw_line.rstrip("\r\n")
+            if not stripped:
+                continue
+            if checked_rows >= geno_data.dosages_int8.shape[0]:
+                raise InvalidGenotypeTokenError("Source file has more hybrid rows than loaded matrix.")
+            parts = stripped.split("\t")
+            if len(parts) != n_markers + 1:
+                raise InvalidGenotypeTokenError(
+                    f"Line {line_no}: expected {n_markers + 1} fields, got {len(parts)}"
+                )
+            hyb_id = parts[0].strip()
+            loaded_hyb = str(geno_data.hybrid_ids[checked_rows])
+            if hyb_id != loaded_hyb:
+                raise InvalidGenotypeTokenError(
+                    f"Row {checked_rows}: hybrid ID mismatch (source={hyb_id!r}, loaded={loaded_hyb!r})"
+                )
+
+            loaded_row = geno_data.dosages_int8[checked_rows]
+            for j, tok in enumerate(parts[1:]):
+                t = tok.strip()
+                val = int(loaded_row[j])
+                if t in missing_set:
+                    if val != int(geno_data.missing_sentinel):
+                        raise InvalidGenotypeTokenError(
+                            f"Row {checked_rows}, col {j}: source missing token {tok!r} encoded as {val}"
+                        )
+                    checked_missing_cells += 1
+                else:
+                    if val not in (0, 1, 2):
+                        raise InvalidGenotypeTokenError(
+                            f"Row {checked_rows}, col {j}: source token {tok!r} encoded as invalid int8 {val}"
+                        )
+                    expected_float = float(t)
+                    reconstructed_float = val * 0.5
+                    if reconstructed_float != expected_float:
+                        raise InvalidGenotypeTokenError(
+                            f"Row {checked_rows}, col {j}: source token {tok!r} ({expected_float}) "
+                            f"!= reconstructed {reconstructed_float} from int8 {val}"
+                        )
+                    checked_valid_cells += 1
+            checked_rows += 1
+
+    if checked_rows != geno_data.dosages_int8.shape[0]:
+        raise InvalidGenotypeTokenError(
+            f"Row count mismatch: source={checked_rows}, loaded={geno_data.dosages_int8.shape[0]}"
+        )
+
+    return {
+        "source_verified": True,
+        "checked_rows": checked_rows,
+        "checked_markers": int(geno_data.dosages_int8.shape[1]),
+        "checked_valid_cells": checked_valid_cells,
+        "checked_missing_cells": checked_missing_cells,
+    }
+
+
 def load_genotype_2k_numeric(
     path: Path | None = None,
     project_root: Path | None = None,
@@ -442,16 +533,23 @@ def load_genotype_2k_numeric(
                 raise InvalidGenotypeTokenError(f"Line {row_idx}: missing hybrid identifier.")
 
             row_arr = np.empty(n_markers, dtype=np.int8)
+            row_expected = np.full(n_markers, np.nan, dtype=np.float32) if verify_roundtrip else None
             for j, tok in enumerate(parts[1:]):
                 t = tok.strip()
                 if t in missing_set:
                     row_arr[j] = MISSING_GENOTYPE_SENTINEL
                 elif t in _GENO_TOKEN_TO_INT8:
-                    row_arr[j] = _GENO_TOKEN_TO_INT8[t]
+                    encoded = _GENO_TOKEN_TO_INT8[t]
+                    row_arr[j] = encoded
+                    if row_expected is not None:
+                        row_expected[j] = np.float32(float(t))
                 else:
                     raise InvalidGenotypeTokenError(
                         f"Line {row_idx}, marker {marker_ids_list[j]!r}: invalid genotype dosage token {tok!r}"
                     )
+            if row_expected is not None:
+                # Verify exact round-trip against the original parsed source tokens row-by-row
+                verify_genotype_roundtrip(row_arr, row_expected)
             hybrid_ids_list.append(hyb_id)
             rows_int8.append(row_arr)
 
@@ -473,20 +571,5 @@ def load_genotype_2k_numeric(
         tassel_header_line1=header1,
         marker_header_token=header2_tokens[0],
     )
-
-    if verify_roundtrip:
-        # Exact round-trip verification on compact int8 representation without keeping full float64 copy
-        valid = dosages != MISSING_GENOTYPE_SENTINEL
-        allowed_vals = np.isin(dosages[valid], [0, 1, 2])
-        if not bool(np.all(allowed_vals)):
-            raise InvalidGenotypeTokenError("Unexpected int8 dosage value outside {0, 1, 2, -1}.")
-        # Spot-verify exact float32 back-conversion equals 0.5 * int8 on full array chunk-wise
-        chunk = 1000
-        for start in range(0, dosages.shape[0], chunk):
-            sub_i8 = dosages[start : start + chunk]
-            sub_f32 = np.full(sub_i8.shape, np.nan, dtype=np.float32)
-            v = sub_i8 != MISSING_GENOTYPE_SENTINEL
-            sub_f32[v] = sub_i8[v].astype(np.float32) * np.float32(0.5)
-            verify_genotype_roundtrip(sub_i8, sub_f32)
 
     return geno_data

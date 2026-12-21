@@ -511,6 +511,38 @@ This journal records chronological development milestones, technical concepts, i
 ### Next Step
 - **Phase 4.1 is complete (source code, contracts, and synthetic tests verified; real-data smoke validation cleanly deferred pending `>= 1.5 GiB` internal disk free space).** Stop and await human review before Phase 4.2.
 
+---
+
+## 2026-12-21 — Phase 4.2: Phenotype Preparation & Experimental Replication (Engineering & Verification Log)
+
+> **Data-Sharing Guardrail (`DEC-007`):** Live hardware telemetry, real-data deferral details, and extended mathematical derivations are stored locally in `docs/local/PHASE_04_02_PHENOTYPE_PREPARATION.md` (excluded via `.gitignore`). Zero competition-derived counts, raw records, environment/hybrid identifiers, or personal paths exist in tracked source code, tests, or documentation.
+
+### Context & Objective
+- Resumed from commit `729a480d5f671215134484cf3d2a5b4a78233877` under active policies `DEC-017` and `DEC-018` (`>= 1.5 GiB` internal disk reserve, `>= 1.0 GiB` available RAM reserve, zero guard bypass).
+- Hardened pending Phase 4.1 real-data smoke validation and implemented reusable, leakage-safe phenotype preparation functions in [src/data/phenotypes.py](../src/data/phenotypes.py) supporting multiple candidate target representations without prematurely locking the final modeling target.
+
+### Implementation Summary
+- **Phase 4.1 Validation Hardening ([src/data/loaders.py](../src/data/loaders.py), [src/data/smoke_validate.py](../src/data/smoke_validate.py)):**
+  - Moved all `numpy`/`pandas`/`scipy`-backed imports in `smoke_validate.py` behind `apply_thread_limits(runtime_cfg)` so BLAS/OpenMP thread caps apply strictly before numerical library initialization (verified in a fresh Python subprocess: zero numerical modules imported at top level).
+  - Added streaming byte-level SHA-256 verification (`compute_file_sha256`, `load_recorded_sha256_digests`, `verify_raw_file_checksums`) explicitly distinguishing `file_exists` from `byte_integrity_status` (`verified`, `mismatch`, `no_reference_digest`, `missing_file`).
+  - Replaced self-reconstructing genotype round-trip checking in `load_genotype_2k_numeric` with genuine row-by-row verification against parsed raw source tokens plus an independent streaming second-pass verifier `verify_genotype_against_source_file`.
+- **Reusable Phenotype Preparation Layer ([src/data/phenotypes.py](../src/data/phenotypes.py)):**
+  - *Valid target selection (`select_valid_yield_observations`):* Selects finite `float64` observed targets without mutating raw inputs, without imputing missing values, and without removing biological outliers; explicitly audits `missing`, `malformed`, and `nonfinite` exclusions.
+  - *Deterministic `(Env, Hybrid)` aggregation (`aggregate_env_hybrid_phenotypes`):* Computes mean, median, valid replicate count, total plot count, exclusion counts, unbiased sample variance/SD/SE (`ddof=1`), min, and max sorted deterministically by `(Env, Hybrid)`. Preserves `NaN` (never `0.0`) for single-observation groups and separates all-missing pairs into `all_missing_groups_df` so they are never used as supervised labels.
+  - *Within-environment target transformations (`transform_within_environment_targets`):* Produces original-scale, centered, and standardized targets with pair-level statistics as default (avoiding overweighting heavily replicated checks), plus explicit `plot`-level and reliability-weighted unbiased variance options. Safely sets standardized targets to `NaN` (never `Inf` or silent `0.0`) for zero-variance and single-observation environments and flags that held-out environment parameters are unavailable at inference.
+  - *Identifiable Within-Environment Fixed-Effect BLUE Candidate (`estimate_within_environment_blues`):* Solves each environment independently via nested blocking-stratum detection (`Experiment:Replicate:Block` $\to$ `Experiment:Replicate` $\to$ `Experiment`), exact hybrid-by-block bipartite graph connectedness checks ($C = 1$), exact residual df verification, and a compact $(K-1)\times(K-1)$ Schur-complement Cholesky solver under the sum-to-zero constraint $\sum \beta_k = 0$ (yielding exact equal-block-weighted marginal BLUEs and block-inverse BLUE SEs without arbitrary pseudoinverses). Supports explicit coarser-stratum downgrade and clearly labeled fallback to simple means whenever adjustment is not defensible.
+  - *Candidate Precision & Replication Weights (`compute_candidate_precision_weights`):* Provides equal, replicate-count, $\sqrt{n}$, raw inverse-$\text{SE}^2$, environment-pooled precision, and BLUE inverse-$\text{SE}^2$ weight candidates with a strict zero-infinity invariant (`NaN` for single-observation and zero-variance groups unless an explicit positive floor is supplied).
+  - *Stage-1 BLUP Deferral & Fold Isolation:* Documents Stage-1 BLUP benefits and double-shrinkage risks in `BLUP_DEFERRED_NOTES` without implementing a REML solver; separates `prepare_training_phenotypes` from `prepare_evaluation_targets` to enforce strict fold isolation.
+
+### Verification, Errors & Live Resource Status
+- **Bugs Identified & Fixed:** Replaced tautological `int8 -> float32 -> int8` self-comparison in `load_genotype_2k_numeric` with genuine raw-source-token comparison; removed top-level numerical imports in `smoke_validate.py` so `apply_thread_limits` always precedes library initialization.
+- **Synthetic Unit Tests ([tests/test_phenotypes.py](../tests/test_phenotypes.py), [tests/test_data_ingestion_and_integrity.py](../tests/test_data_ingestion_and_integrity.py)):** Full `pytest -v` suite passed (**`22 passed in 8.62s`**), covering hand-calculable aggregation, `n=1` `NaN` variance/SE, pair vs. plot vs. weighted transforms, zero-variance/single-hybrid edge cases, exact balanced RCBD BLUEs, unbalanced/single-replicate BLUE recovery cross-checked against an independent dense OLS reference solver, disconnected/rank-deficient/zero-df fallbacks, zero-infinity weights, fold isolation, source-token genotype verification, and SHA-256 verification.
+- **Real-Data Execution Status (`DEC-018` Guard Enforced):** Live `python -m src.data.smoke_validate` pre-flight check remained **deferred** without bypassing guards (internal disk cleared `1.5 GiB`, but live available RAM left `< 1.0 GiB` margin after subtracting the `350 MiB` provisional peak estimate). Per Phase 4.2 rules, real-data phenotype execution was NOT run before Phase 4.1 real-data smoke validation passes; verification is explicitly **synthetic-only with pending real-data acceptance**.
+
+### Next Step
+- **Phase 4.2 is complete (synthetic-verified; pending live resource clearance for Phase 4.1/4.2 real-data acceptance).** Stop and await human review before genotype preparation, environmental feature engineering, validation split construction, or model training.
+
+
 
 
 
