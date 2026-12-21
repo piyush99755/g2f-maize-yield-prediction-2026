@@ -542,6 +542,44 @@ This journal records chronological development milestones, technical concepts, i
 ### Next Step
 - **Phase 4.2 is complete (synthetic-verified; pending live resource clearance for Phase 4.1/4.2 real-data acceptance).** Stop and await human review before genotype preparation, environmental feature engineering, validation split construction, or model training.
 
+---
+
+## 2026-12-21 — Phase 4.2A: External HDD Integration & Real-Data Acceptance (Engineering & Verification Log)
+
+> **Data-Sharing Guardrail (`DEC-007`):** Drive-specific local paths (`configs/local_storage.json`), migration checksum manifests (`docs/local/external_migration_manifest.json`, `docs/local/raw_file_sha256.json`), real-data smoke/phenotype JSON diagnostics, and all dataset-derived counts/identifiers are stored strictly locally under Gitignored paths. Zero personal paths, drive letters, competition records, or data-derived statistics exist in tracked files.
+
+### Context & Objective
+- Resumed from commit `34c95298694a57e4e4713c466a6581e994a22fed` to discover and confirm the external USB HDD, safely integrate external storage without silent fallbacks, perform copy-only SHA-256-verified dataset migration (preserving original internal-drive files), and execute the pending Phase 4.1 and Phase 4.2 real-data acceptance audits.
+
+### Implementation Summary
+- **External Storage Architecture ([src/data/external_storage.py](../src/data/external_storage.py), [configs/local_storage.example.json](../configs/local_storage.example.json), [configs/runtime_config.json](../configs/runtime_config.json), [src/data/runtime_guard.py](../src/data/runtime_guard.py), [src/data/paths.py](../src/data/paths.py)):**
+  - Implemented standardized subdirectory layout (`raw`, `processed`, `cache`, `kernels`, `models`, `experiments`, `submissions`, `backups`) configured strictly via Gitignored `configs/local_storage.json` or `G2F_EXTERNAL_STORAGE_ROOT`.
+  - Enforced hard boundaries (`StorageBoundaryError`), explicit missing-drive errors with zero silent fallback (`ExternalStorageUnavailableError`), explicit persistent-cache enablement and disk budgets (`CacheBudgetExceededError`; persistent caching kept **disabled**), and a separate configurable external-drive safety reserve alongside unchanged `1.5 GiB` internal disk and `1.0 GiB` RAM reserves.
+  - Added copy-only SHA-256-verified migration (`migrate_raw_datasets_copy_only`) distinguishing previously verified digests from newly established baseline digests, preserving all source files unchanged, and refusing to extract compressed `400k` VCFs or overwrite differing destination files.
+- **Real-Data Validation Runners & Tests ([src/data/phenotype_audit.py](../src/data/phenotype_audit.py), [tests/test_external_storage.py](../tests/test_external_storage.py)):**
+  - Added a resource-guarded sequential Phase 4.2 phenotype & fixed-effect BLUE feasibility audit runner and five comprehensive synthetic unit tests covering storage layout, boundary escapes, disconnected-drive errors, cache budgets, copy-only migration integrity, and zero `v1` fallback.
+  - Updated provisional phenotype-audit peak RAM estimate upward based on actual measured process peak working set.
+
+### Bugs Caught & Fixed During Real-Data Acceptance
+1. **Mixed-Type Metadata Schema Assumption ([src/data/schemas.py](../src/data/schemas.py)):** First live `smoke_validate` execution caught free-text collaborator notes and compass-direction strings inside `Pounds_Needed_Grain_Moisture` and `Cardinal_Heading_Pass_1`; both columns were moved from `METADATA_NUMERIC_COLUMNS` to verbatim `string_columns` preservation without silent coercion.
+2. **Side-by-Side Versioned Digest Parsing ([src/data/smoke_validate.py](../src/data/smoke_validate.py)):** Fixed `load_recorded_sha256_digests` to distinguish explicit `v1 =` and `v2 =` entries appearing on the same Markdown line and added relative-path suffix lookup for unambiguous checksum verification against `raw_file_sha256.json`.
+3. **Guard Error Message Compatibility ([src/data/runtime_guard.py](../src/data/runtime_guard.py)):** Preserved `'hard stop floor'` phrasing for internal/target drives while reporting `'external reserve floor'` for external volumes.
+
+### Verification Status
+- **External Storage Migration & Parity:** User confirmed external USB HDD before creating storage folders or copying files; copy-only migration completed with `0` SHA-256 mismatches, `0` source deletions, and compressed `400k` VCF kept unextracted.
+- **Synthetic Unit Tests:** Full `pytest -v` suite passed (**`27 passed in 3.09s`**).
+- **Phase 4.1 & Phase 4.2 Real-Data Acceptance:** Both `smoke_validate` (schema contracts, SHA-256 verification, pre-import thread capping, full source-token genotype verification, `v2` template contract, template-anchored exclusion of leftover non-template soil rows, non-fatal missing-modality audits) and `phenotype_audit` (exact EDA reconciliation, replication stats, pair/plot transforms, zero-infinity weights, per-environment BLUE connectedness/downgrade/fallback feasibility diagnostics) **PASSED** on real data loaded from external storage. Full numerical results are archived strictly locally in `docs/local/PHASE_04_02A_STORAGE_AND_REAL_DATA_ACCEPTANCE.md`.
+
+### Scientific Caveats Preserved
+- Connectedness ($C = 1$) establishes contrast estimability under the fixed-effects model, whereas positive residual degrees of freedom are required separately for residual variance and SE estimation.
+- Differences between BLUEs and simple means do not prove adjustment automatically improves out-of-sample prediction accuracy; empirical CV comparison remains required.
+- Diagonal BLUE inverse-variance weights remain an approximation because adjusted estimates sharing estimated block effects may be correlated.
+- Original internal-drive raw datasets remain preserved pending separate explicit user approval for any future deletion.
+
+### Next Step
+- **Phase 4.2A is complete and accepted.** Stop and await human review before Phase 4.3, SNP imputation, GRM construction, environmental feature engineering, validation split construction, or model training.
+
+
 
 
 

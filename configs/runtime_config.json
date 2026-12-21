@@ -20,6 +20,11 @@
   "storage": {
     "use_persistent_cache": false,
     "external_storage_root": null,
+    "local_storage_config_path": "configs/local_storage.json",
+    "external_storage_env_var": "G2F_EXTERNAL_STORAGE_ROOT",
+    "require_external_drive_when_configured": true,
+    "allow_silent_fallback_to_internal": false,
+    "max_cache_size_mb": 2048,
     "local_cache_subdir": "data/processed/cache",
     "allow_raw_duplication": false,
     "allow_400k_vcf_extraction": false,
@@ -28,6 +33,7 @@
   "resource_guards": {
     "hard_stop_free_disk_mb": 1536,
     "min_free_disk_margin_mb": 1536,
+    "min_free_external_disk_margin_mb": 5120,
     "min_free_ram_margin_mb": 1024,
     "always_check_internal_system_drive": true,
     "abort_on_insufficient_resources": true

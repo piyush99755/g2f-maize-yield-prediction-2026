@@ -71,17 +71,28 @@ def resolve_unique_file(directory: Path, pattern: str) -> Path:
     return matches[0]
 
 
+def _rebase_raw_rel_path(rel_dir_str: str, base_root: Path, *, is_raw_root: bool) -> Path:
+    """Resolve a config relative path against either a repo-shaped root or a direct ``raw/`` root."""
+    rel = Path(rel_dir_str)
+    if is_raw_root:
+        parts = rel.parts
+        if len(parts) >= 2 and parts[0] == "data" and parts[1] == "raw":
+            rel = Path(*parts[2:])
+    return base_root / rel
+
+
 def resolve_training_paths(
     project_root: Path | None = None,
     version: str | None = None,
     require_exists: bool = True,
     config_path: Path | None = None,
     external_data_root: Path | None = None,
+    external_raw_root: Path | None = None,
 ) -> dict[str, Path]:
     """Resolve deterministic training dataset file paths from config.
 
-    Supports an optional `external_data_root` override (for future external
-    storage migration) without modifying core code or falling back silently.
+    Supports both ``external_raw_root`` (e.g., ``<DRIVE>:/G2F_ML_Storage/raw``) and
+    repo-shaped ``external_data_root`` overrides without silent fallback.
     """
     root = project_root.resolve() if project_root is not None else find_project_root()
     cfg = load_training_config(project_root=root, config_path=config_path)
@@ -92,8 +103,16 @@ def resolve_training_paths(
         raise KeyError(f"Unknown training dataset version: {selected_version!r}")
 
     v_spec = versions[selected_version]
-    base_root = external_data_root.resolve() if external_data_root is not None else root
-    base_dir = base_root / v_spec["directory"]
+    if external_raw_root is not None:
+        base_dir = _rebase_raw_rel_path(
+            v_spec["directory"], external_raw_root.resolve(), is_raw_root=True
+        )
+    elif external_data_root is not None:
+        base_dir = _rebase_raw_rel_path(
+            v_spec["directory"], external_data_root.resolve(), is_raw_root=False
+        )
+    else:
+        base_dir = root / v_spec["directory"]
 
     if require_exists and not base_dir.is_dir():
         raise FileNotFoundError(
@@ -104,7 +123,6 @@ def resolve_training_paths(
     for key, filename in v_spec["files"].items():
         path = base_dir / filename
         if require_exists:
-            # Verify exact file existence and reject ambiguous case/duplicate matches
             if not path.is_file():
                 raise FileNotFoundError(
                     f"Required training dataset file missing for {key!r}: {path}"
@@ -120,20 +138,65 @@ def resolve_all_dataset_paths(
     project_root: Path | None = None,
     require_exists: bool = True,
     external_data_root: Path | None = None,
+    external_raw_root: Path | None = None,
+    use_configured_external_storage: bool = True,
 ) -> dict[str, dict[str, Path]]:
-    """Resolve both active training and active official v2 testing paths."""
+    """Resolve both active training and active official v2 testing paths.
+
+    When ``use_configured_external_storage=True`` and neither explicit override is
+    supplied, consults ``configs/local_storage.json`` / ``G2F_EXTERNAL_STORAGE_ROOT``.
+    If external raw storage is configured and unavailable, raises
+    ``ExternalStorageUnavailableError`` rather than falling back silently.
+    """
     root = project_root.resolve() if project_root is not None else find_project_root()
+
+    active_ext_raw = external_raw_root
+    if active_ext_raw is None and external_data_root is None and use_configured_external_storage:
+        from src.data.external_storage import resolve_active_raw_data_root
+
+        active_ext_raw = resolve_active_raw_data_root(project_root=root)
+
     train_paths = resolve_training_paths(
         project_root=root,
         require_exists=require_exists,
         external_data_root=external_data_root,
+        external_raw_root=active_ext_raw,
     )
-    test_root = external_data_root.resolve() if external_data_root is not None else root
-    test_paths = resolve_testing_paths(
-        project_root=test_root,
-        require_exists=require_exists,
-        config_path=root / "configs" / "testing_dataset_config.json",
-    )
+
+    if active_ext_raw is not None:
+        test_cfg = load_testing_config(config_path=root / "configs" / "testing_dataset_config.json")
+        active_ver = test_cfg["active_version"]
+        v_spec = test_cfg["versions"][active_ver]
+        test_base_dir = _rebase_raw_rel_path(v_spec["directory"], active_ext_raw.resolve(), is_raw_root=True)
+        if require_exists and not test_base_dir.is_dir():
+            raise FileNotFoundError(
+                f"Active testing dataset directory ({active_ver}) missing on external storage: {test_base_dir}. "
+                "Silent fallback to internal storage or v1 is prohibited."
+            )
+        test_paths: dict[str, Path] = {"directory": test_base_dir}
+        for key, filename in v_spec["files"].items():
+            fpath = test_base_dir / filename
+            if require_exists and not fpath.is_file():
+                raise FileNotFoundError(
+                    f"Required active testing file {key!r} ({active_ver}) missing on external storage: {fpath}"
+                )
+            test_paths[key] = resolve_unique_file(test_base_dir, filename) if require_exists else fpath
+        for opt_key in ("source_archive", "readme_document"):
+            if opt_key in v_spec:
+                opt_path = _rebase_raw_rel_path(v_spec[opt_key], active_ext_raw.resolve(), is_raw_root=True)
+                if require_exists and not opt_path.is_file():
+                    raise FileNotFoundError(
+                        f"Required testing documentation/archive {opt_key!r} missing on external storage: {opt_path}"
+                    )
+                test_paths[opt_key] = opt_path
+    else:
+        test_root = external_data_root.resolve() if external_data_root is not None else root
+        test_paths = resolve_testing_paths(
+            project_root=test_root,
+            require_exists=require_exists,
+            config_path=root / "configs" / "testing_dataset_config.json",
+        )
+
     return {"training": train_paths, "testing": test_paths}
 
 

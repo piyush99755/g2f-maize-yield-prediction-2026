@@ -276,18 +276,32 @@ def check_resource_budget(
 
     hard_disk_floor = float(guards.get("hard_stop_free_disk_mb", 1536))
     disk_margin = float(guards.get("min_free_disk_margin_mb", 1536))
+    external_disk_margin = float(guards.get("min_free_external_disk_margin_mb", disk_margin))
     ram_margin = float(guards.get("min_free_ram_margin_mb", 1024))
     check_internal = bool(guards.get("always_check_internal_system_drive", True))
 
+    # Determine whether target_path resides on a distinct drive/volume from internal system drive
+    is_external_target = False
+    if target_path is not None:
+        tgt_anchor = _existing_ancestor(target_path).anchor.lower()
+        int_anchor = _existing_ancestor(_internal_system_path(project_root=project_root)).anchor.lower()
+        if tgt_anchor and int_anchor and tgt_anchor != int_anchor:
+            is_external_target = True
+
+    active_disk_margin = external_disk_margin if is_external_target else disk_margin
+    active_disk_floor = external_disk_margin if is_external_target else hard_disk_floor
+    drive_label = "external target drive" if is_external_target else "target drive"
+    floor_label = "external reserve floor" if is_external_target else "hard stop floor"
+
     reasons: list[str] = []
-    if snap.disk_free_mb < hard_disk_floor:
+    if snap.disk_free_mb < active_disk_floor:
         reasons.append(
-            f"target drive free disk ({snap.disk_free_mb:.1f} MiB) is below hard stop floor ({hard_disk_floor:.1f} MiB)"
+            f"{drive_label} free disk ({snap.disk_free_mb:.1f} MiB) is below {floor_label} ({active_disk_floor:.1f} MiB)"
         )
-    if (snap.disk_free_mb - estimated_disk_mb) < disk_margin:
+    if (snap.disk_free_mb - estimated_disk_mb) < active_disk_margin:
         reasons.append(
-            f"target drive post-write free disk ({snap.disk_free_mb - estimated_disk_mb:.1f} MiB after "
-            f"{estimated_disk_mb:.1f} MiB write) < safety reserve ({disk_margin:.1f} MiB)"
+            f"{drive_label} post-write free disk ({snap.disk_free_mb - estimated_disk_mb:.1f} MiB after "
+            f"{estimated_disk_mb:.1f} MiB write) < safety reserve ({active_disk_margin:.1f} MiB)"
         )
 
     if check_internal and snap.internal_disk_free_mb is not None:
@@ -299,9 +313,7 @@ def check_resource_budget(
 
     if snap.ram_free_mb is not None and (snap.ram_free_mb - estimated_ram_mb) < ram_margin:
         reasons.append(
-            f"estimated peak RAM ({estimated_ram_mb:.1f} MiB) leaves {snap.ram_free_ram_after(estimated_ram_mb):.1f} MiB "
-            if hasattr(snap, "ram_free_ram_after")
-            else f"estimated peak RAM ({estimated_ram_mb:.1f} MiB) leaves {snap.ram_free_mb - estimated_ram_mb:.1f} MiB "
+            f"estimated peak RAM ({estimated_ram_mb:.1f} MiB) leaves {snap.ram_free_mb - estimated_ram_mb:.1f} MiB "
             f"< RAM safety reserve ({ram_margin:.1f} MiB)"
         )
 

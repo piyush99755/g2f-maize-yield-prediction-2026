@@ -170,5 +170,6 @@ docs/CONSOLIDATED_EDA.md
 docs/TESTING_DATA_RECONCILIATION.md
 docs/local/
 reports/figures/local/
+configs/local_storage.json
 *.docx
 

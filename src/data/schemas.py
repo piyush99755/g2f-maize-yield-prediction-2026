@@ -117,7 +117,6 @@ SOIL_NUMERIC_COLUMNS: tuple[str, ...] = (
 METADATA_NUMERIC_COLUMNS: tuple[str, ...] = (
     "Weather_Station_Latitude (in decimal numbers NOT DMS)",
     "Weather_Station_Longitude (in decimal numbers NOT DMS)",
-    "Pounds_Needed_Grain_Moisture",
     "Latitude_of_Field_Corner_#1 (lower left)",
     "Longitude_of_Field_Corner_#1 (lower left)",
     "Latitude_of_Field_Corner_#2 (lower right)",
@@ -126,7 +125,6 @@ METADATA_NUMERIC_COLUMNS: tuple[str, ...] = (
     "Longitude_of_Field_Corner_#3 (upper right)",
     "Latitude_of_Field_Corner_#4 (upper left)",
     "Longitude_of_Field_Corner_#4 (upper left)",
-    "Cardinal_Heading_Pass_1",
 )
 
 METADATA_COMMON_COLUMNS: tuple[str, ...] = (

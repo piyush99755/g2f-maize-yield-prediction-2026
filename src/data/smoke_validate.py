@@ -95,19 +95,31 @@ def load_recorded_sha256_digests(
 
     reconciliation_md = root / "docs" / "TESTING_DATA_RECONCILIATION.md"
     if reconciliation_md.is_file():
+        v2_re = re.compile(r"\bv2\s*=\s*([0-9a-fA-F]{64})\b")
+        v1_re = re.compile(r"\bv1\s*=\s*([0-9a-fA-F]{64})\b")
         for line in reconciliation_md.read_text(encoding="utf-8", errors="ignore").splitlines():
-            m = _SHA256_RE.search(line)
-            if not m:
+            file_matches = re.findall(r"([A-Za-z0-9_.\- ()]+\.(?:csv|txt|vcf|gz|zip|docx))", line)
+            if not file_matches:
                 continue
-            sha = m.group(1).lower()
-            # Match table cells mentioning filenames like `1_Submission_Template_2026.csv`
-            file_matches = re.findall(r"([A-Za-z0-9_.\-]+\.(?:csv|txt|vcf|gz|zip|docx))", line)
-            for fname in file_matches:
-                # Prefer v2 paths when lines mention v2/updated directory, else store by basename
-                if "v2" in line.lower() or "20261214" in line.lower():
-                    digests[f"v2:{fname}"] = sha
-                elif fname not in digests:
-                    digests[fname] = sha
+            m_v2 = v2_re.search(line)
+            m_v1 = v1_re.search(line)
+            if m_v2:
+                sha_v2 = m_v2.group(1).lower()
+                for fname in file_matches:
+                    clean_fname = fname.strip()
+                    digests.setdefault(f"v2:{clean_fname}", sha_v2)
+            if m_v1:
+                sha_v1 = m_v1.group(1).lower()
+                for fname in file_matches:
+                    clean_fname = fname.strip()
+                    digests.setdefault(f"v1:{clean_fname}", sha_v1)
+            if not m_v2 and not m_v1:
+                m_any = _SHA256_RE.search(line)
+                if m_any:
+                    sha_any = m_any.group(1).lower()
+                    for fname in file_matches:
+                        clean_fname = fname.strip()
+                        digests.setdefault(clean_fname, sha_any)
 
     return digests
 
@@ -132,10 +144,22 @@ def verify_raw_file_checksums(
             continue
 
         computed = compute_file_sha256(path)
+        p_lower = str(path).lower().replace("\\", "/")
+        if "testing_data_v2_20261214" in p_lower:
+            version_key = f"v2:{path.name}"
+        elif "/testing_data/" in p_lower:
+            version_key = f"v1:{path.name}"
+        else:
+            version_key = path.name
+
         expected = (
             recorded_digests.get(logical_key)
-            or recorded_digests.get(f"v2:{path.name}" if "v2" in str(path).lower() else path.name)
-            or recorded_digests.get(path.name)
+            or next(
+                (v for k, v in recorded_digests.items() if "/" in k and p_lower.endswith(k.lower())),
+                None,
+            )
+            or recorded_digests.get(version_key)
+            or (recorded_digests.get(path.name) if "testing_data" not in p_lower else None)
         )
         if expected is None:
             status = "no_reference_digest"
