@@ -659,6 +659,7 @@ class GenomicPreprocessor:
         exclude_monomorphic: bool = True,
         exclude_all_missing: bool = True,
         exclude_multiallelic_for_dominance: bool = True,
+        biallelic_only_additive: bool = False,
         encoding_mode: Literal["uncentered", "centered", "standardized"] = "centered",
         standardize_method: Literal["binomial_2pq", "sample_std"] = "binomial_2pq",
         std_tol: float = 1e-12,
@@ -681,6 +682,7 @@ class GenomicPreprocessor:
         self.exclude_monomorphic = exclude_monomorphic
         self.exclude_all_missing = exclude_all_missing
         self.exclude_multiallelic_for_dominance = exclude_multiallelic_for_dominance
+        self.biallelic_only_additive = biallelic_only_additive
         self.encoding_mode = encoding_mode
         self.standardize_method = standardize_method
         self.std_tol = std_tol
@@ -704,6 +706,10 @@ class GenomicPreprocessor:
         vcf_metadata: VCFMarkerMetadata | None = None,
     ) -> GenomicPreprocessor:
         """Fit marker eligibility and all statistics strictly on deduplicated training hybrids."""
+        if self.biallelic_only_additive and vcf_metadata is None:
+            raise GenomicPreprocessingError(
+                "biallelic_only_additive=True requires confirmed VCF marker metadata."
+            )
         train_ids, train_rows, n_before, n_missing_hyb = _select_deduplicated_rows(
             geno_data, train_hybrid_ids
         )
@@ -718,6 +724,7 @@ class GenomicPreprocessor:
         n_mkr = len(mdf)
         keep = np.ones(n_mkr, dtype=bool)
         excluded_counts: dict[str, int] = {
+            "non_biallelic_additive": 0,
             "all_missing_in_train": 0,
             "monomorphic_in_train": 0,
             "exceeds_max_missing_rate": 0,
@@ -733,6 +740,12 @@ class GenomicPreprocessor:
         bi_maf_all = mdf["biallelic_maf"].to_numpy(dtype=np.float64)
         nonmajor_all = mdf["collapsed_nonmajor_freq"].to_numpy(dtype=np.float64)
         obs_var_all = mdf["observed_variance"].to_numpy(dtype=np.float64)
+
+        # Optional biallelic-only additive filter (confirmed strictly via VCF metadata)
+        if self.biallelic_only_additive:
+            drop_multi = keep & (~is_bi_all)
+            excluded_counts["non_biallelic_additive"] = int(np.sum(drop_multi))
+            keep &= ~drop_multi
 
         # Undefined frequency (all-missing) markers MUST always be rejected for mean imputation
         undefined_p = all_miss | (~np.isfinite(allele_p_all))

@@ -353,6 +353,22 @@ This document tracks significant technical, methodological, and architectural de
 - **Alternatives Considered:** Treating `defined_only` or `undefined_as_zero` as verified official EvalAI behavior (rejected — undocumented backend rule); tuning hyperparameters on outer `2020`/`2022`/`2024` folds and reporting those scores as independent generalization estimates (rejected — selection bias); evaluating each model on its own preferred training target (rejected — invalidates cross-model comparisons).
 - **Validation Evidence:** `38` passing synthetic unit tests (`pytest -v`, `11.78s`) including [tests/test_evaluation.py](../tests/test_evaluation.py); clean pre-import thread-limit subprocess check; real-data fold audit archived locally in `docs/local/phase_05_fold_manifest.json` and `docs/local/PHASE_05_01_EVALUATION_METRICS.md`, `PHASE_05_02_HISTORICAL_VALIDATION.md`, `PHASE_05_03_LEAKAGE_AND_REPRODUCIBILITY.md`.
 
+---
+
+## DEC-023 — Phase 6.1–6.2A Historical Reference Baselines, Hybrid-Aggregated Genomic Ridge & Cached-SVD Nested Tuning
+
+- **Date:** 2026-12-30
+- **Status:** Accepted *(establishes initial development baselines on `2020`/`2022`; `2024` confirmation holdout remains strictly untouched)*
+- **Context:** Phase 6.1–6.2A begins supervised modeling using the Phase 5 rolling validation framework, establishing training-only historical baselines (`M0A`, `M0B`) and initial additive genomic Ridge Regression (`M1`) without touching the pre-registered `2024` confirmation holdout or tuning hyperparameters on outer development folds.
+- **Decision:**
+  1. **Common Evaluation Reference & Strict Confirmation-Fold Guard ([src/models/phase6_runner.py](../src/models/phase6_runner.py)):** Evaluate all models identically against `yield_mean` under `strict_flag` with explicit subgroup undefined-correlation counts, report both full-cohort (primary) and genotype-available-only metrics, and block evaluation/fitting of the `2024` `confirmation_holdout` by default (`allow_confirmation_fold=False`).
+  2. **Exact Hybrid-Level Aggregation for Genomic-Only Ridge ([src/models/genomic_ridge.py](../src/models/genomic_ridge.py)):** Exploit mathematically exact aggregation of training `(Env, Hybrid)` observations to weighted hybrid means `(y_bar_h, W_h)` — comparing `equal_pair` vs. `equal_hybrid` weighting — while documenting explicitly that equivalence breaks once environmental or row-specific features vary per observation.
+  3. **Initial Biallelic-Only Additive Candidate & Cached Single-SVD Nested Tuning:** Add optional `biallelic_only_additive=True` (requiring confirmed VCF metadata) in [src/data/genotypes.py](../src/data/genotypes.py) as an initial experimental choice (not final marker selection), impute/center strictly using deduplicated training hybrids, fit unpenalized intercepts (`sklearn.linear_model.Ridge(solver='svd')`), and tune `alpha` strictly inside training-only nested rolling folds using an exact cached weighted economy SVD (with boundary-triggered inner-only grid expansion).
+  4. **Explicit Missing-Genotype Fallback Policy:** Preserve all evaluation keys by falling back to training historical hybrid means (or training population mean) on the model's target scale while flagging fallback scale-mismatch risks when genomic predictions are heavily shrunk.
+- **Rationale:** Establishes reproducible, leak-free genomic and non-genomic benchmarks at low CPU/RAM cost, confirms mathematical equivalence against expanded regression and explicit `sklearn` SVD, and surfaces weighting/regularization lessons to guide variance-component GBLUP next.
+- **Alternatives Considered:** Repeating full `sklearn` SVDs across every `alpha` inside nested tuning (rejected — redundant compute); tuning `alpha` on outer `2020`/`2022` folds (rejected — selection bias); dropping missing-genotype validation rows (rejected — biases full-cohort comparison); silently falling back to internal raw data when external storage was disconnected (rejected under `DEC-020`).
+- **Validation Evidence:** Synthetic unit tests in [tests/test_models_phase6.py](../tests/test_models_phase6.py) (including exact weighted aggregation equivalence, unpenalized intercept shift invariance, and `1e-11` cached-SVD vs. `sklearn` SVD equivalence); pre-import thread-limit check; local development reports `docs/local/PHASE_06_01_REFERENCE_BASELINES.md`, `docs/local/PHASE_06_02A_GENOMIC_RIDGE.md`, and `docs/local/EXPERIMENT_REGISTER.md`.
+
 
 
 

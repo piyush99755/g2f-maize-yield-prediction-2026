@@ -638,6 +638,35 @@ This journal records chronological development milestones, technical concepts, i
 ### Next Step
 - **Phase 5 is complete (zero models trained; zero official predictions generated).** Stop and await human review before beginning Ridge Regression, RR-BLUP, GBLUP, environmental feature engineering, hyperparameter optimization, or competition submission.
 
+---
+
+## 2026-12-30 — Phase 6.1–6.2A: Historical Reference Baselines & Genomic Ridge Regression (Engineering & Verification Log)
+
+> **Data-Sharing Guardrail (`DEC-007`):** All outer development scores, inner hyperparameter curves, per-environment correlations, subgroup metrics, raw-scale diagnostics, and predictions are stored strictly locally under Gitignored `docs/local/PHASE_06_01_REFERENCE_BASELINES.md`, `docs/local/PHASE_06_02A_GENOMIC_RIDGE.md`, `docs/local/EXPERIMENT_REGISTER.md`, `docs/local/phase_06_01_02a_results.json`, and external storage `experiments/phase_06_01_02a/`. Zero competition records, environment/hybrid identifiers, fitted models, prediction records, personal paths, or unapproved data-derived statistics are committed.
+
+### Context & Objective
+- Resumed from commit `bcff8388799eef4f2d9de710ca9ef0669d7379b2` to implement and evaluate our first supervised prediction baselines (`M0A`, `M0B`, and additive `M1` genomic Ridge Regression) on outer development folds (`2020`, `2022`) while keeping the pre-registered `2024` confirmation holdout strictly untouched.
+
+### Implementation Summary
+- **Phase 6.1 Reference Baselines ([src/models/baselines.py](../src/models/baselines.py)):**
+  - `M0A` (`HistoricalRawHybridMeanModel`): equal-weighted training-only raw `(Env, Hybrid)` mean per hybrid with training population-mean fallback for unseen hybrids.
+  - `M0B` (`HistoricalCenteredHybridMeanModel`): training-only within-environment centered hybrid mean with zero-effect unseen fallback and a separately documented training-only intercept (never held-out environment means).
+- **Phase 6.2A Additive Genomic Ridge ([src/models/genomic_ridge.py](../src/models/genomic_ridge.py), [src/data/genotypes.py](../src/data/genotypes.py)):**
+  - Added optional `biallelic_only_additive=True` filter requiring confirmed VCF metadata in `GenomicPreprocessor` and lazy PEP 562 exports in [src/models/\_\_init\_\_.py](../src/models/__init__.py) to preserve pre-import thread limiting (`PRE_IMPORT_THREAD_CHECK: PASSED`).
+  - Implemented exact hybrid-level weighted aggregation (`aggregate_training_targets_by_hybrid`) for both `equal_pair` and `equal_hybrid` objectives, proven mathematically equivalent to expanded pair-level weighted Ridge when rows for the same hybrid share identical genomic features (verified to `1e-11` in tests).
+  - Implemented unpenalized-intercept `GenomicRidgeModel` (`sklearn.linear_model.Ridge(solver='svd')`) across raw, within-environment centered, and within-environment standardized training targets (evaluated against the common `yield_mean` reference), retaining missing-genotype validation rows via explicit scale-matched fallbacks.
+  - Optimized nested training-only inner validation (`select_ridge_alpha_nested`) to reuse a single exact weighted economy SVD per inner fold (releasing $U, V, X_{\text{tr}}$ immediately; numerically verified to `1e-11` against explicit `sklearn` SVD), with automatic boundary extension strictly via inner validation.
+- **Runner, Guardrails & Tests ([src/models/phase6_runner.py](../src/models/phase6_runner.py), [src/evaluation/metrics.py](../src/evaluation/metrics.py), [tests/test_models_phase6.py](../tests/test_models_phase6.py)):**
+  - Enforced hard confirmation-holdout protection (`allow_confirmation_fold=False`), external-storage verification with zero silent fallback (`ExternalStorageUnavailableError`), resource-guard preflight checks, and standardized subgroup undefined-correlation reporting (`primary_valid`, `undefined_envs`, `mean_r_undefined_as_zero`).
+
+### Bugs, Operational Events & Scientific Lessons
+- **Disconnected external HDD guard worked as intended:** Initial preflight detected external storage disconnected and halted cleanly without silently falling back to internal storage; real-data runs executed only after the user reconnected the confirmed external drive.
+- **Repeated-SVD bottleneck resolved:** Replacing repeated `sklearn` SVDs across the alpha grid inside nested tuning with one cached weighted economy SVD per inner fold dramatically reduced runtime and memory while preserving exact mathematical equivalence.
+- **Key modeling insights (archived quantitatively in local reports):** Heavy replication of checks under `equal_pair` weighting pushed nested inner-CV `alpha` to the upper grid boundary and exposed a fallback scale-mismatch artifact when mixing unshrunk historical fallbacks with heavily shrunk genomic predictions; `equal_hybrid` weighting yielded a cleaner interior peak. Purely additive genomic-only models produced identical predictions per hybrid across environments (zero $G \times E$ re-ranking capability) and trailed centered historical means on seen hybrids.
+
+### Next Step
+- **Phase 6.1–6.2A is complete (`2024` confirmation holdout strictly untouched).** Stop and await human review before RR-BLUP, GBLUP, dominance modeling, environmental feature engineering, or competition submission.
+
 
 
 

@@ -326,10 +326,25 @@ def _evaluate_aligned_subset(
     include_spearman: bool,
 ) -> dict[str, Any]:
     if len(sub_df) == 0:
-        return {"n_pairs": 0, "n_envs": 0, "n_defined_envs": 0, "mean_r_defined_only": None, "global_r": None, "rmse": None, "mae": None}
+        return {
+            "n_pairs": 0,
+            "n_envs": 0,
+            "n_defined_envs": 0,
+            "n_undefined_envs": 0,
+            "undefined_envs": [],
+            "primary_valid": False,
+            "primary_mean_r": None,
+            "mean_r_defined_only": None,
+            "mean_r_undefined_as_zero": None,
+            "global_pearson_r": None,
+            "rmse": None,
+            "mae": None,
+        }
     r_vals: list[float] = []
+    zero_vals: list[float] = []
+    undefined_envs: list[str] = []
     n_envs = 0
-    for _, grp in sub_df.groupby("Env", sort=True):
+    for env, grp in sub_df.groupby("Env", sort=True):
         n_envs += 1
         r, status = pearson_r_safe(
             grp[target_col].to_numpy(dtype=np.float64),
@@ -337,17 +352,28 @@ def _evaluate_aligned_subset(
         )
         if status == "ok" and r is not None:
             r_vals.append(r)
+            zero_vals.append(r)
+        else:
+            undefined_envs.append(str(env))
+            zero_vals.append(0.0)
 
     yt = sub_df[target_col].to_numpy(dtype=np.float64)
     yp = sub_df[pred_col].to_numpy(dtype=np.float64)
     err = yp - yt
     gr, g_status = pearson_r_safe(yt, yp)
+    n_undef = len(undefined_envs)
+    mean_def = float(np.mean(r_vals)) if r_vals else None
+    mean_zero = float(np.mean(zero_vals)) if zero_vals else None
     out: dict[str, Any] = {
         "n_pairs": int(len(sub_df)),
         "n_envs": n_envs,
         "n_defined_envs": len(r_vals),
-        "n_undefined_envs": n_envs - len(r_vals),
-        "mean_r_defined_only": float(np.mean(r_vals)) if r_vals else None,
+        "n_undefined_envs": n_undef,
+        "undefined_envs": undefined_envs,
+        "primary_valid": n_undef == 0 and n_envs > 0,
+        "primary_mean_r": mean_def if (n_undef == 0 and n_envs > 0) else None,
+        "mean_r_defined_only": mean_def,
+        "mean_r_undefined_as_zero": mean_zero,
         "global_pearson_r": gr,
         "global_r_status": g_status,
         "rmse": float(math.sqrt(float(np.mean(err * err)))),
